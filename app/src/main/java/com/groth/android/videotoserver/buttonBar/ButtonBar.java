@@ -12,6 +12,8 @@ import java.util.HashMap;
 
 import static com.groth.android.videotoserver.connection.ssh.SSHServerCommands.COMBI_MONITOR_START;
 import static com.groth.android.videotoserver.connection.ssh.SSHServerCommands.COMBI_MONITOR_STOP;
+import static com.groth.android.videotoserver.connection.ssh.SSHServerCommands.WZ_SOUND_OFF;
+import static com.groth.android.videotoserver.connection.ssh.SSHServerCommands.WZ_SOUND_ON;
 
 public class ButtonBar extends ServerButtonCollection implements View.OnLongClickListener {
 
@@ -29,13 +31,16 @@ public class ButtonBar extends ServerButtonCollection implements View.OnLongClic
     }
 
     public void initButtonBar() {
-        initNewButton(context, R.drawable.monitor_down_24dp, COMBI_MONITOR_START)
+        initNewButton(new ServerCommandButton(context, R.drawable.monitor_down_24dp, COMBI_MONITOR_START))
                 .setOnLongClickListener(this);
-        initNewButton(context, R.drawable.monitor_up_24dp, COMBI_MONITOR_STOP)
+        initNewButton(new ServerCommandButton(context, R.drawable.monitor_up_24dp, COMBI_MONITOR_STOP))
+                .setOnLongClickListener(this);
+        initNewButton(new ServerCommandButton(context, R.drawable.ic_launch_black_24dp, WZ_SOUND_ON))
+                .setOnLongClickListener(this);
+        initNewButton(new ServerCommandButton(context, R.drawable.ic_launch_black_24dp, WZ_SOUND_OFF))
                 .setOnLongClickListener(this);
         getButtons().forEach(container::addView);
     }
-
 
     @Override
     public boolean onLongClick(View view) {

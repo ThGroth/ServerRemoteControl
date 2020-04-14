@@ -17,7 +17,6 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.FileProvider;
-import androidx.fragment.app.Fragment;
 
 import com.groth.android.videotoserver.MainConstants;
 import com.groth.android.videotoserver.R;
@@ -36,7 +35,6 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.util.Optional;
 
 public class GenerateKeyFragment extends AbstractConnectionConfigChangeFragment implements View.OnClickListener
 {
@@ -124,6 +122,9 @@ public class GenerateKeyFragment extends AbstractConnectionConfigChangeFragment 
             Spinner typeSelect = getView().findViewById(R.id.KeyTypesListView);
             EditText passphrase = getView().findViewById(R.id.GenKeyPassphrase);
             Switch externalInternal = getView().findViewById(R.id.ExternalInternalSwitch);
+
+            ConnectionConfig currentConfig = getCurrentConnectionConfig();
+
             JSch jsch=new JSch();
             int type = -1;
             switch (typeSelect.getSelectedItem().toString() )
@@ -133,7 +134,7 @@ public class GenerateKeyFragment extends AbstractConnectionConfigChangeFragment 
                 case "ECDSA": type = KeyPair.ECDSA; break;
                 default: type = KeyPair.ERROR;
             }
-            String filename = android.os.Build.MODEL + "_key";
+            String filename = getFilename(currentConfig);
             String filenamePub = filename+".pub";
             File privateFile;
             File publicFile;
@@ -165,11 +166,17 @@ public class GenerateKeyFragment extends AbstractConnectionConfigChangeFragment 
                 e.printStackTrace();
             }
             // Save generated filename and passphrase in ConnectionConfig
-            ConnectionConfig currentConfig = getCurrentConnectionConfig();
+
             currentConfig.setPassphrase(passphrase.getText().toString());
             currentConfig.setPrivateKeyFile(privateFile.getAbsolutePath());
             getOnConnectionChangeListener().onCurrentConnectionConfigChange(currentConfig,false);
         }
+
+    private String getFilename(ConnectionConfig currentConfig) {
+        String serverName = currentConfig.getServer().getName().replaceAll("[ \\\\/:*?\"<>|]", "");
+        ;
+        return serverName + "_key";
+    }
 
     private void successNoteAndEnableButton(String fingerPrint) {
         toastErrorMessage(getActivity().getString(R.string.KeyGenerated)+fingerPrint);

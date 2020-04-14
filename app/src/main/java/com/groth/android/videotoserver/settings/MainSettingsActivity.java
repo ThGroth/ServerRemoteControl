@@ -46,6 +46,7 @@ public class MainSettingsActivity extends AppCompatActivity
     @Override
     public ConnectionConfig newCurrentConnectionConfig() {
         currentConfig = new ConnectionConfig();
+        currentConfig.setType(ConnectionConfig.ConnectionType.SSH);
         currentConfig.setServer(new Server() );
         return currentConfig;
     }

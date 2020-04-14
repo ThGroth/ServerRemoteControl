@@ -29,7 +29,7 @@ public class AddServerFragment extends AbstractConnectionConfigChangeFragment {
         List<String> pagerSteps = new ArrayList<>();
         pagerSteps.add(AddServerWizardStepGeneral.class.getName());
         pagerSteps.add(AddServerWizardStepCredentials.class.getName());
-        pagerSteps.add(AddServerWizardStepPrivateKey.class.getName());
+        pagerSteps.add(AddServerWizardStepKnownHost.class.getName());
         pagerSteps.add(AddServerWizardStepTest.class.getName());
 
         adapter = new AddServerWizardAdapter(getChildFragmentManager(), pagerSteps, getContext());

@@ -22,7 +22,7 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 import com.groth.android.videotoserver.buttonBar.ButtonBar;
-import com.groth.android.videotoserver.buttonBar.OpenWebpageBar;
+import com.groth.android.videotoserver.buttonBar.SendCommandBar;
 import com.groth.android.videotoserver.connection.ConnectionConfig;
 import com.groth.android.videotoserver.connection.ConnectionHandler;
 import com.groth.android.videotoserver.connection.ConnectionState;
@@ -40,7 +40,7 @@ public class MainActivity extends AppCompatActivity implements ServiceConnection
 
     private ConnectionHandler connectionHandler;
     private ButtonBar buttonBar;
-    private OpenWebpageBar openPageBar;
+    private SendCommandBar openPageBar;
     List<ConnectionServiceListeners> connectionServiceListenersList = new ArrayList<>();
 
     @Override
@@ -48,6 +48,7 @@ public class MainActivity extends AppCompatActivity implements ServiceConnection
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
         Toolbar toolbar = findViewById(R.id.toolbar);
+
         setSupportActionBar(toolbar);
 
         initOpenPageBar();
@@ -69,8 +70,8 @@ public class MainActivity extends AppCompatActivity implements ServiceConnection
     }
 
     private void initOpenPageBar() {
-        openPageBar = new OpenWebpageBar(this);
-        openPageBar.setUrlInput(findViewById(R.id.inputUrl));
+        openPageBar = new SendCommandBar(this);
+        openPageBar.setInputText(findViewById(R.id.inputUrl));
         openPageBar.setSendButton(findViewById(R.id.buttonGoto));
         connectionServiceListenersList.add(openPageBar);
     }
@@ -118,6 +119,7 @@ public class MainActivity extends AppCompatActivity implements ServiceConnection
     public void setupStatusPanel(ConnectionState readyToConnect, String statusText) {
         TextView statusTextView = findViewById( R.id.StatusText );
         ProgressBar progress = findViewById( R.id.StatusProgress);
+
         switch (readyToConnect) {
             case ServiceLoading:
                 statusTextView.setVisibility(View.VISIBLE);

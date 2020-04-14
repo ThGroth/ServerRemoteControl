@@ -30,9 +30,9 @@
     <string name="passphrase">passphrase</string>
     <string name="Credentials">Login</string>
     <string name="KnownHosts">Known Host</string>
-    <string name="TestConnection">Test Connection</string>
+    <string name="TestConnection">Test/Change Connection</string>
     <string name="password">password</string>
-    <string name="SaveServer">Save new Server</string>
+    <string name="SaveServer">Save/Update Server</string>
     <string name="serverPort">Port</string>
     <string name="NoServerConnected">No server connected</string>
     <string name="button_reconnect">connect to Server</string>
@@ -57,5 +57,6 @@
     <string name="command">Command</string>
     <string name="needs_gui">Needs Display</string>
     <string name="saveChanges">Save Changes</string>
+    <string name="changeCurrentServer">Edit Current Server</string>
 
 </resources>

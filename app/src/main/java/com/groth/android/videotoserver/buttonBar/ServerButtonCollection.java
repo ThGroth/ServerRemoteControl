@@ -1,6 +1,5 @@
 package com.groth.android.videotoserver.buttonBar;
 
-import android.content.Context;
 import android.view.View;
 
 import com.groth.android.videotoserver.ConnectionServiceListeners;
@@ -14,9 +13,9 @@ public class ServerButtonCollection implements View.OnClickListener, ConnectionS
     private HashMap<Integer, ServerCommandButton> buttons = new HashMap<>();
     private ConnectionHandler serverConnectionService;
 
-    public ServerCommandButton initNewButton(Context context, int imageResource, ServerCommand serverCommand) {
-        ServerCommandButton button = new ServerCommandButton(context, serverCommand);
-        button.setImageResource(imageResource);
+    public ServerCommandButton initNewButton(ServerCommandButton button) {
+        // ServerCommandButton button = new ServerCommandButton(context, serverCommand);
+        // button.setImageResource(imageResource);
         button.setOnClickListener(this);
         button.setId(View.generateViewId());
         if (serverConnectionService == null) {

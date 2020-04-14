@@ -8,6 +8,7 @@ import android.os.Binder;
 import android.os.IBinder;
 
 import com.groth.android.videotoserver.connection.ssh.ConnectionCallbacks;
+import com.groth.android.videotoserver.connection.ssh.ServerConnectionFakeImpl;
 import com.groth.android.videotoserver.connection.ssh.ServerConnectionSSHImpl;
 
 public class ConnectionHandler extends Service
@@ -24,8 +25,15 @@ public class ConnectionHandler extends Service
     public void initNewConnection(ConnectionConfig connectionConfig, ConnectionCallbacks callbackManager,
                                   Context context)
     {
+        switch (connectionConfig.getType()) {
+            case SSH:
+                connection = new ServerConnectionSSHImpl(connectionConfig, context, callbackManager);
+                return;
+            case FAKE:
+                connection = new ServerConnectionFakeImpl(context, callbackManager);
+                return;
+        }
 
-        connection = new ServerConnectionSSHImpl(connectionConfig, context, callbackManager);
     }
 
     public class ConnectionHandlerBinder extends Binder {

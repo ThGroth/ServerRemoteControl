@@ -12,8 +12,8 @@ import android.widget.Spinner;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.groth.android.videotoserver.connection.ConnectionConfig;
 import com.groth.android.videotoserver.R;
+import com.groth.android.videotoserver.connection.ConnectionConfig;
 import com.groth.android.videotoserver.settings.serveradd.AddServerFragment;
 import com.groth.android.videotoserver.views.ServerConfigView;
 
@@ -44,12 +44,15 @@ public class MainSettingsFragment extends AbstractConnectionConfigChangeFragment
         initServerList();
         initSelectedServer();
         initAddServerButton();
+        initChangeServerButton();
     }
 
 
     private void initServerList() {
         Spinner serverSelectSpinner = getView().findViewById(R.id.SettingMainSelectServer );
         /* get the list of servers from Preferences */
+
+        addDummyServer();
 
         List<String> serverNames = getConnectionConfigList()
                 .stream()
@@ -64,6 +67,11 @@ public class MainSettingsFragment extends AbstractConnectionConfigChangeFragment
 
     }
 
+    private void addDummyServer() {
+        getConnectionConfigList().add(ConnectionConfig.DUMMY_CONFIG);
+
+    }
+
     private void initAddServerButton() {
         Button serverAddButton = getView().findViewById(R.id.SettingMainAddServerButton );
         serverAddButton.setOnClickListener(v ->
@@ -74,6 +82,19 @@ public class MainSettingsFragment extends AbstractConnectionConfigChangeFragment
                 .replace(R.id.MainSettingFragmentContainer, nextFrag)
                 .addToBackStack(null)
                 .commit();
+        });
+    }
+
+    private void initChangeServerButton() {
+        Button changeButton = getView().findViewById(R.id.SettingMainChangeServer);
+        changeButton.setOnClickListener(v ->
+        {
+            AddServerFragment nextFrag = new AddServerFragment();
+            getOnConnectionChangeListener().getCurrentConnectionConfig();
+            getActivity().getSupportFragmentManager().beginTransaction()
+                    .replace(R.id.MainSettingFragmentContainer, nextFrag)
+                    .addToBackStack(null)
+                    .commit();
         });
     }
 

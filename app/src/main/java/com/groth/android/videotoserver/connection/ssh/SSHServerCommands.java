@@ -5,7 +5,8 @@ public interface SSHServerCommands {
     ServerCommand MOUSE_CLICK_RIGHT = new ServerCommand("xdotool click 2",true);
     ServerCommand COMBI_MONITOR_START =  new ServerCommand("filmab",false);
     ServerCommand COMBI_MONITOR_STOP =  new ServerCommand("filmaus",false);
-
+    ServerCommand WZ_SOUND_ON = new ServerCommand("switchonoff WZSound on", false);
+    ServerCommand WZ_SOUND_OFF = new ServerCommand("switchonoff WZSound off", false);
 
     default ServerCommand MOUSE_MOVE_RELATIVE(double dx,double dy)
     {
@@ -15,5 +16,6 @@ public interface SSHServerCommands {
     default ServerCommand SEND_URL(String url) {
         return new ServerCommand("firefox %s", true, url);
     }
+
 
 }

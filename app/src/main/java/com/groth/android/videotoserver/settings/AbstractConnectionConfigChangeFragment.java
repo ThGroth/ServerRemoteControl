@@ -1,14 +1,11 @@
 package com.groth.android.videotoserver.settings;
 
 
-import android.content.Context;
-
 import androidx.fragment.app.Fragment;
 
 import com.groth.android.videotoserver.connection.ConnectionConfig;
 
 import java.util.List;
-import java.util.Optional;
 
 
 public abstract class AbstractConnectionConfigChangeFragment extends Fragment {
@@ -26,11 +23,6 @@ public abstract class AbstractConnectionConfigChangeFragment extends Fragment {
     public ConnectionConfig getCurrentConnectionConfig() {
         return getOnConnectionChangeListener().getCurrentConnectionConfig();
     }
-
-    public ConnectionConfig getNewConnectionConfig() {
-        return getOnConnectionChangeListener().newCurrentConnectionConfig();
-    }
-
 
     public List<ConnectionConfig> getConnectionConfigList() {
         return getOnConnectionChangeListener().getConnectionConfigList();

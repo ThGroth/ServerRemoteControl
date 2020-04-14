@@ -38,10 +38,10 @@ public class ServerConnectionSSHImpl implements ServerConnection, SSHServerComma
     private ConnectionConfig connectionConfig = null;
 
     public ServerConnectionSSHImpl(final ConnectionConfig connectionConfig, final Context context,
-                                   ConnectionCallbacks calllbackManager)
+                                   ConnectionCallbacks callbackManager)
     {
         this.connectionConfig = connectionConfig;
-        this.callbackManager = calllbackManager;
+        this.callbackManager = callbackManager;
         this.context = context;
         PipedOutputStream pipedOutputStream = new PipedOutputStream();
         cmdOutputStream = new BufferedWriter(new OutputStreamWriter(pipedOutputStream));
@@ -130,8 +130,9 @@ public class ServerConnectionSSHImpl implements ServerConnection, SSHServerComma
 
     @Override
     public void mouseMove(double dx, double dy) {
+        double factor = connectionConfig.getMouseSensitivity();
 
-        sendShellCommand(MOUSE_MOVE_RELATIVE(dx,dy) );
+        sendShellCommand(MOUSE_MOVE_RELATIVE(factor * dx, factor * dy));
     }
 
     @Override

@@ -8,7 +8,7 @@ import android.view.ViewGroup;
 import com.groth.android.videotoserver.R;
 import com.groth.android.videotoserver.connection.ConnectionConfig;
 
-public class AddServerWizardStepPrivateKey extends AbstractAddServerWizardStepFragment {
+public class AddServerWizardStepKnownHost extends AbstractAddServerWizardStepFragment {
 
     @Override
     public String getPageTitle() {
@@ -34,7 +34,7 @@ public class AddServerWizardStepPrivateKey extends AbstractAddServerWizardStepFr
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
-        View dataView = inflater.inflate(R.layout.add_server_general,
+        View dataView = inflater.inflate(R.layout.add_server_known_host,
                 container, false);
 
         return dataView;

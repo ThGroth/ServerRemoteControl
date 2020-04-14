@@ -1,6 +1,7 @@
 package com.groth.android.videotoserver.buttonBar;
 
 import android.content.Context;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -84,7 +85,10 @@ public class ButtonChangeDialog extends DialogFragment implements IconDialog.Cal
     public void onIconDialogIconsSelected(IconDialog dialog, @NonNull Icon[] icons) {
         selectedIcons = icons;
         if (selectedIcons.length > 0) {
-            currentIcon.setImageDrawable(icons[0].getDrawable(getContext()));
+            serverCommandButton.setIconId(icons[0].getId());
+            Drawable drawable = icons[0].getDrawable(getContext());
+            serverCommandButton.setImageDrawable(drawable);
+            currentIcon.setImageDrawable(drawable);
         }
 
     }
