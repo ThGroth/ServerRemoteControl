@@ -17,5 +17,9 @@ public interface SSHServerCommands {
         return new ServerCommand("firefox %s", true, url);
     }
 
+    default ServerCommand SEND_TEXT(String text) {
+        return new ServerCommand("xdotool type '%s'", true, text);
+    }
+
 
 }

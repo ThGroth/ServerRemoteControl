@@ -72,7 +72,7 @@ public class MainActivity extends AppCompatActivity implements ServiceConnection
     private void initOpenPageBar() {
         openPageBar = new SendCommandBar(this);
         openPageBar.setInputText(findViewById(R.id.inputUrl));
-        openPageBar.setSendButton(findViewById(R.id.buttonGoto));
+        openPageBar.setSendButton(findViewById(R.id.cmdButtonContainer));
         connectionServiceListenersList.add(openPageBar);
     }
 
@@ -83,7 +83,7 @@ public class MainActivity extends AppCompatActivity implements ServiceConnection
     }
 
     private void registerMouseButtons(MouseButtonHandler buttonClickHandler) {
-        findViewById(R.id.buttonGoto).setOnClickListener(buttonClickHandler);
+        findViewById(R.id.cmdButtonContainer).setOnClickListener(buttonClickHandler);
         findViewById(R.id.leftMouseButton).setOnClickListener(buttonClickHandler);
         findViewById(R.id.middleMouseButton).setOnClickListener(buttonClickHandler);
         findViewById(R.id.rightMouseButton).setOnClickListener(buttonClickHandler);
@@ -107,12 +107,7 @@ public class MainActivity extends AppCompatActivity implements ServiceConnection
                         new String[]{Manifest.permission.INTERNET},
                         10);
             }
-        } else {
-            // Permission has already been granted
         }
-
-
-
     }
 
     @Override

@@ -3,7 +3,9 @@ package com.groth.android.videotoserver.buttonBar;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.drawable.Drawable;
+import android.util.TypedValue;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
 import android.widget.ImageButton;
@@ -48,30 +50,21 @@ public class SendCommandBar implements View.OnClickListener, ConnectionServiceLi
         inputText.setEnabled(activate);
     }
 
-    public void setSendButton(ImageButton givensendButton) {
+    public void setSendButton(ViewGroup container) {
 
-
-        this.sendButton = givensendButton;
+        sendButton = new ImageButton(context);
+        TypedValue outValue = new TypedValue();
+        context.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, outValue, true);
+        sendButton.setBackgroundResource(outValue.resourceId);
+        setState(CommandButtonState.COMMAND);
+        container.addView(sendButton);
 
         if (connectionHandler == null) {
             setEnabled(false);
         }
-        givensendButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                int i = 2;
-                i++;
-            }
-        });
-        //this.sendButton.setOnClickListener(this);
-        // Some other widget seems to listen for focus change. So we need to catch the touch event.
-        // Does not work either. Then we would need to calculate the long click by ourselves.
-      /*  sendButton.setOnTouchListener(
-                (View view, MotionEvent motionEvent) ->{
-                    onClick(view);
-                    return false;
-                });*/
-        this.sendButton.setOnLongClickListener(this);
+
+        sendButton.setOnClickListener(this);
+        sendButton.setOnLongClickListener(this);
     }
 
 
@@ -88,28 +81,7 @@ public class SendCommandBar implements View.OnClickListener, ConnectionServiceLi
         }
     }
 
-    @Override
-    public void onClick(View view) {
-        // only if Button is registered
-        if (sendButton != null && sendButton.getId() == view.getId()) {
-            addUrlToHistory(getInput());
-            // only if connected
-            if (connectionHandler != null && connectionHandler.getConnection() != null) {
-                switch (state) {
-                    case COMMAND:
-                        connectionHandler.getConnection().sendShellCommand(
-                                new ServerCommand(getInput(), false));
-                        break;
-                    case GUI_COMMAND:
-                        connectionHandler.getConnection().sendShellCommand(
-                                new ServerCommand(getInput(), true));
-                        break;
-                    case FIREFOX_URL:
-                        connectionHandler.getConnection().sendShellCommand(SEND_URL(getInput()));
-                }
-            }
-        }
-    }
+
 
     private String getInput() {
         if (inputText != null) {
@@ -149,6 +121,35 @@ public class SendCommandBar implements View.OnClickListener, ConnectionServiceLi
         return true;
     }
 
+    @Override
+    public void onClick(View view) {
+        // only if Button is registered
+        if (sendButton != null && sendButton.getId() == view.getId()) {
+            addUrlToHistory(getInput());
+            // only if connected
+            if (connectionHandler != null && connectionHandler.getConnection() != null) {
+                switch (state) {
+                    case COMMAND:
+                        connectionHandler.getConnection().sendShellCommand(
+                                new ServerCommand(getInput(), false));
+                        break;
+                    case GUI_COMMAND:
+                        connectionHandler.getConnection().sendShellCommand(
+                                new ServerCommand(getInput(), true));
+                        break;
+                    case FIREFOX_URL:
+                        connectionHandler.getConnection().sendShellCommand(SEND_URL(getInput()));
+                        break;
+                    case SEND_TEXT:
+                        connectionHandler.getConnection().sendShellCommand(SEND_TEXT(getInput()));
+                        break;
+                    default:
+
+                }
+            }
+        }
+    }
+
     public void setState(CommandButtonState state) {
         this.state = state;
         sendButton.setImageDrawable(state.getDrawable(context));
@@ -158,7 +159,8 @@ public class SendCommandBar implements View.OnClickListener, ConnectionServiceLi
     private enum CommandButtonState {
         GUI_COMMAND(0, "Gui-Command", R.drawable.ic_gui_cmd_send),
         COMMAND(1, "Command", R.drawable.ic_cmd_send),
-        FIREFOX_URL(2, "Url", R.drawable.ic_url_send);
+        FIREFOX_URL(2, "Url", R.drawable.ic_url_send),
+        SEND_TEXT(3, "Text", R.drawable.ic_cmd_text);
 
         private static final Map<Integer, CommandButtonState> byId = new HashMap<Integer, CommandButtonState>();
 

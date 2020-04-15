@@ -43,7 +43,7 @@
         android:layout_marginTop="8dp"
         android:paddingStart="10dp"
         android:paddingEnd="10dp"
-        app:layout_constraintEnd_toStartOf="@+id/buttonGoto"
+        app:layout_constraintEnd_toStartOf="@+id/cmdButtonContainer"
         app:layout_constraintHorizontal_bias="0.5"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/StatusText">
@@ -58,15 +58,13 @@
 
     </com.google.android.material.textfield.TextInputLayout>
 
-    <ImageButton
-        android:id="@+id/buttonGoto"
-        android:clickable="true"
+    <LinearLayout
+        android:id="@+id/cmdButtonContainer"
+        android:orientation="horizontal"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginEnd="8dp"
-        android:background="@drawable/round_button"
         android:paddingBottom="5dp"
-        android:src="@drawable/ic_send_black_24dp"
         android:contentDescription="@string/button_open_url"
         app:layout_constraintBottom_toBottomOf="@+id/textInputLayout"
         app:layout_constraintEnd_toEndOf="parent"
