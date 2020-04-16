@@ -130,7 +130,7 @@ public class ServerConnectionSSHImpl implements ServerConnection, SSHServerComma
 
     @Override
     public void mouseMove(double dx, double dy) {
-        double factor = connectionConfig.getMouseSensitivity();
+        double factor = connectionConfig.getMouseSensitivity() / 100.0D;
 
         sendShellCommand(MOUSE_MOVE_RELATIVE(factor * dx, factor * dy));
     }

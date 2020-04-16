@@ -58,5 +58,6 @@
     <string name="needs_gui">Needs Display</string>
     <string name="saveChanges">Save Changes</string>
     <string name="changeCurrentServer">Edit Current Server</string>
+    <string name="MouseSensitivity">Mouse Sensivity</string>
 
 </resources>

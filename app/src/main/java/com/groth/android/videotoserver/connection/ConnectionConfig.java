@@ -24,7 +24,7 @@ public class ConnectionConfig {
         Factor for sensitivity of mouse movement. Default is 1 that meaning every pixel movement
         on the controlling device will move the mouse on one Pixel on the controlled device.
          */
-    private double mouseSensitivity = 0.7D;
+    private int mouseSensitivity = 100;
 
     public Server getServer() {
         return server;
@@ -74,11 +74,11 @@ public class ConnectionConfig {
         this.type = type;
     }
 
-    public double getMouseSensitivity() {
+    public int getMouseSensitivity() {
         return mouseSensitivity;
     }
 
-    public void setMouseSensitivity(double mouseSensitivity) {
+    public void setMouseSensitivity(int mouseSensitivity) {
         this.mouseSensitivity = mouseSensitivity;
     }
 

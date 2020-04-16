@@ -7,6 +7,7 @@ import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.SeekBar;
 import android.widget.Spinner;
 
 import androidx.annotation.NonNull;
@@ -107,6 +108,31 @@ public class MainSettingsFragment extends AbstractConnectionConfigChangeFragment
         ServerConfigView serverConfigView = getView().findViewById(R.id.SettingMainCurrentServer);
         if (currentConfig != null) {
             serverConfigView.setServerConfig( currentConfig );
+            // init Sensitivity Selector View
+            SeekBar sensitivity = getView().findViewById(R.id.SettingSensitivitySelector);
+            sensitivity.setProgress(currentConfig.getMouseSensitivity());
+            sensitivity.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                int progress = 0;
+
+                @Override
+                public void onProgressChanged(SeekBar seekBar, int progress, boolean b) {
+                    this.progress = progress;
+                }
+
+                @Override
+                public void onStartTrackingTouch(SeekBar seekBar) {
+                    // nothing
+                }
+
+                @Override
+                public void onStopTrackingTouch(SeekBar seekBar) {
+                    currentConfig.setMouseSensitivity(progress);
+                    //store changes sensitivity
+                    getOnConnectionChangeListener().onCurrentConnectionConfigChange(currentConfig, true);
+                    // update display of current server
+                    serverConfigView.setServerConfig(currentConfig);
+                }
+            });
         }
         else {
             serverConfigView.setNoServerConfig();

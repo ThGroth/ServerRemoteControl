@@ -12,6 +12,8 @@ import androidx.annotation.Nullable;
 import com.groth.android.videotoserver.R;
 import com.groth.android.videotoserver.connection.ConnectionConfig;
 
+import java.text.DecimalFormat;
+
 public class ServerConfigView extends LinearLayout {
 
 
@@ -40,8 +42,12 @@ public class ServerConfigView extends LinearLayout {
 
         getTextAtChild(3).setText( config.getUser() );
 
-        String authMeth = config.isKeyBased() ? "Key" : "Password";
-        getTextAtChild(4).setText( authMeth );
+        String authMethod = config.isKeyBased() ? "Key" : "Password";
+        getTextAtChild(4).setText(authMethod);
+
+        DecimalFormat df = new DecimalFormat("#.00");
+        String sensitivity = df.format(config.getMouseSensitivity());
+        getTextAtChild(5).setText(sensitivity);
     }
 
     public void setNoServerConfig() {
