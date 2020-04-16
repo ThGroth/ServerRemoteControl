@@ -38,7 +38,7 @@ public class TouchfieldView extends View implements ServiceConnection
         backgroundPaint.setShadowLayer(10,5,5,Color.BLACK);
 
         debugPaint = new Paint();
-        debugPaint.setTextSize(15);
+        debugPaint.setTextSize(30);
         debugPaint.setColor(Color.WHITE);
     }
 
@@ -96,7 +96,7 @@ public class TouchfieldView extends View implements ServiceConnection
                 String mode = TouchType.DRAG.equals(touchState.getTouchType()) ? "in drag mode to " : "";
                 debugText = "Move "
                         + mode
-                        + touchState.getCurrentFingerPosition() +
+                        + touchState.getMoveVector() +
                         " startpoint: "+touchState.getStartFingerPosition();
                 handleMouseMove(touchState.getMoveVector() );
                 invalidate();

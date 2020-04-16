@@ -10,7 +10,7 @@ public interface SSHServerCommands {
 
     default ServerCommand MOUSE_MOVE_RELATIVE(double dx,double dy)
     {
-        return new ServerCommand( "xdotool mousemove_relative %f %f" , true, dx ,dy);
+        return new ServerCommand("xdotool mousemove_relative -- %f %f", true, dx, dy);
     }
 
     default ServerCommand SEND_URL(String url) {
