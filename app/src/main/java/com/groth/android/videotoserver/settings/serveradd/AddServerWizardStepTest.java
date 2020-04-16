@@ -8,7 +8,6 @@ import android.widget.Button;
 
 import com.groth.android.videotoserver.R;
 import com.groth.android.videotoserver.connection.ConnectionConfig;
-import com.groth.android.videotoserver.settings.ServerConfigPreferenceManager;
 
 public class AddServerWizardStepTest extends AbstractAddServerWizardStepFragment {
 
@@ -47,6 +46,7 @@ public class AddServerWizardStepTest extends AbstractAddServerWizardStepFragment
 
     private void saveNewServer()
     {
+        getCurrentConnectionConfig().setType(ConnectionConfig.ConnectionType.SSH);
         getOnConnectionChangeListener().onConnectionConfigAdded(getCurrentConnectionConfig() );
     }
 }
