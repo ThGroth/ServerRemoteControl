@@ -1,6 +1,8 @@
 package com.groth.android.videotoserver.connection;
 
 
+import java.util.Objects;
+
 public class ConnectionConfig {
 
     public static ConnectionConfig DUMMY_CONFIG = new ConnectionConfig();
@@ -96,6 +98,7 @@ public class ConnectionConfig {
         return server.getHostKey();
     }
 
+
     public void setPassphrase(String passphrase) {
         this.passphrase = passphrase;
     }
@@ -105,7 +108,26 @@ public class ConnectionConfig {
     }
 
 
-    public enum ConnectionType {
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof ConnectionConfig)) return false;
+        ConnectionConfig that = (ConnectionConfig) o;
+        return mouseSensitivity == that.mouseSensitivity &&
+                Objects.equals(server, that.server) &&
+                Objects.equals(user, that.user) &&
+                Objects.equals(password, that.password) &&
+                Objects.equals(privateKeyFile, that.privateKeyFile) &&
+                type == that.type &&
+                Objects.equals(passphrase, that.passphrase);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(server, user, password, privateKeyFile, type, passphrase, mouseSensitivity);
+    }
+
+    public enum ConnectionType implements Comparable<ConnectionType> {
         FAKE, SSH
     }
 }

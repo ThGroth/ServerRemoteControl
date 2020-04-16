@@ -1,9 +1,15 @@
 package com.groth.android.videotoserver.connection;
 
+import java.util.Objects;
+
 public class Server {
+
     private String name;
+
     private String ip;
+
     private String hostKey;
+
     private String xScreen = ":0"; // Unix Screen for content
 
 
@@ -58,7 +64,26 @@ public class Server {
     }
 
     @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Server)) return false;
+        Server server = (Server) o;
+        return port == server.port &&
+                Objects.equals(name, server.name) &&
+                Objects.equals(ip, server.ip) &&
+                Objects.equals(hostKey, server.hostKey) &&
+                Objects.equals(xScreen, server.xScreen);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(name, ip, hostKey, xScreen, port);
+    }
+
+    @Override
     public String toString() {
         return name + " (" + ip + ")";
     }
+
+
 }

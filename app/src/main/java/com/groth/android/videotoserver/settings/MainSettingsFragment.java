@@ -69,7 +69,10 @@ public class MainSettingsFragment extends AbstractConnectionConfigChangeFragment
     }
 
     private void addDummyServer() {
-        getConnectionConfigList().add(ConnectionConfig.DUMMY_CONFIG);
+        boolean a = ConnectionConfig.DUMMY_CONFIG.equals(getConnectionConfigList().get(0));
+        if (!getConnectionConfigList().contains(ConnectionConfig.DUMMY_CONFIG)) {
+            getConnectionConfigList().add(ConnectionConfig.DUMMY_CONFIG);
+        }
 
     }
 
