@@ -36,7 +36,7 @@ public class MouseButtonHandler
                 handleMouseClick(MouseClicks.MIDDLE_CLICK);
                 break;
             case R.id.rightMouseButton:
-                handleMouseClick(MouseClicks.MIDDLE_CLICK);
+                handleMouseClick(MouseClicks.RIGHT_CLICK);
                 break;
         }
 

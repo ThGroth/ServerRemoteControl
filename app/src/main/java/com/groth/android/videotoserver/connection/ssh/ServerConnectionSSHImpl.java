@@ -142,7 +142,13 @@ public class ServerConnectionSSHImpl implements ServerConnection, SSHServerComma
 
     @Override
     public void mouseClick(MouseClicks button) {
-        sendShellCommand(MOUSE_CLICK_LEFT);
+        if (button.equals(MouseClicks.RIGHT_CLICK)) {
+            sendShellCommand(MOUSE_CLICK_RIGHT);
+        } else if (button.equals(MouseClicks.MIDDLE_CLICK)) {
+            sendShellCommand(MOUSE_CLICK_MIDDLE);
+        } else {
+            sendShellCommand(MOUSE_CLICK_LEFT);
+        }
     }
 
     public void setIsConnected(ConnectionState state) {

@@ -39,7 +39,7 @@ public class SendCommandBar implements View.OnClickListener, ConnectionServiceLi
 
     public SendCommandBar(Context context) {
         this.context = context;
-        state = CommandButtonState.FIREFOX_URL;
+        setState(CommandButtonState.SEND_TEXT);
         SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
         history = settings.getStringSet(PREFS_URL_HISTORY, new HashSet<>());
     }
@@ -51,7 +51,6 @@ public class SendCommandBar implements View.OnClickListener, ConnectionServiceLi
     }
 
     public void setSendButton(ViewGroup container) {
-
         sendButton = new ImageButton(context);
         TypedValue outValue = new TypedValue();
         context.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, outValue, true);

@@ -3,10 +3,13 @@ package com.groth.android.videotoserver.connection.ssh;
 public interface SSHServerCommands {
     ServerCommand MOUSE_CLICK_LEFT = new ServerCommand("xdotool click 1",true);
     ServerCommand MOUSE_CLICK_RIGHT = new ServerCommand("xdotool click 2",true);
+    ServerCommand MOUSE_CLICK_MIDDLE = new ServerCommand("xdotool click 3", true);
     ServerCommand COMBI_MONITOR_START =  new ServerCommand("filmab",false);
     ServerCommand COMBI_MONITOR_STOP =  new ServerCommand("filmaus",false);
     ServerCommand WZ_SOUND_ON = new ServerCommand("switchonoff WZSound on", false);
     ServerCommand WZ_SOUND_OFF = new ServerCommand("switchonoff WZSound off", false);
+    ServerCommand RESTART_PULSE = new ServerCommand(
+            "systemctl --user restart pulseaudio.service", false);
 
     default ServerCommand MOUSE_MOVE_RELATIVE(double dx,double dy)
     {
