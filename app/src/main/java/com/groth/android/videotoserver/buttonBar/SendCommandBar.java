@@ -151,7 +151,9 @@ public class SendCommandBar implements View.OnClickListener, ConnectionServiceLi
 
     public void setState(CommandButtonState state) {
         this.state = state;
-        sendButton.setImageDrawable(state.getDrawable(context));
+        if (sendButton != null) {
+            sendButton.setImageDrawable(state.getDrawable(context));
+        }
     }
 
 
