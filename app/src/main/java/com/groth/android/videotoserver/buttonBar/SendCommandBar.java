@@ -16,7 +16,6 @@ import androidx.preference.PreferenceManager;
 import com.groth.android.videotoserver.ConnectionServiceListeners;
 import com.groth.android.videotoserver.R;
 import com.groth.android.videotoserver.connection.ConnectionHandler;
-import com.groth.android.videotoserver.connection.ssh.SSHServerCommands;
 import com.groth.android.videotoserver.connection.ssh.ServerCommand;
 
 import java.util.HashMap;
@@ -25,7 +24,7 @@ import java.util.Map;
 import java.util.Set;
 
 public class SendCommandBar implements View.OnClickListener, ConnectionServiceListeners,
-        View.OnLongClickListener, SSHServerCommands {
+        View.OnLongClickListener {
 
 
 
@@ -39,7 +38,6 @@ public class SendCommandBar implements View.OnClickListener, ConnectionServiceLi
 
     public SendCommandBar(Context context) {
         this.context = context;
-        setState(CommandButtonState.SEND_TEXT);
         SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
         history = settings.getStringSet(PREFS_URL_HISTORY, new HashSet<>());
     }
@@ -61,9 +59,10 @@ public class SendCommandBar implements View.OnClickListener, ConnectionServiceLi
         if (connectionHandler == null) {
             setEnabled(false);
         }
-
         sendButton.setOnClickListener(this);
         sendButton.setOnLongClickListener(this);
+        // initial State is: Send Text
+        setState(CommandButtonState.SEND_TEXT);
     }
 
 
@@ -137,10 +136,10 @@ public class SendCommandBar implements View.OnClickListener, ConnectionServiceLi
                                 new ServerCommand(getInput(), true));
                         break;
                     case FIREFOX_URL:
-                        connectionHandler.getConnection().sendShellCommand(SEND_URL(getInput()));
+                        connectionHandler.getConnection().startWebBrowser(getInput());
                         break;
                     case SEND_TEXT:
-                        connectionHandler.getConnection().sendShellCommand(SEND_TEXT(getInput()));
+                        connectionHandler.getConnection().sendText(getInput());
                         break;
                     default:
 

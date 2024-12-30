@@ -128,6 +128,6 @@ public class ConnectionConfig {
     }
 
     public enum ConnectionType implements Comparable<ConnectionType> {
-        FAKE, SSH
+        FAKE, XORG, WAYLAND
     }
 }

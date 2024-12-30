@@ -1,5 +1,9 @@
 package com.groth.android.videotoserver.buttonBar;
 
+import static com.groth.android.videotoserver.connection.ssh.SSHServerXorgCommands.COMBI_MONITOR_START;
+import static com.groth.android.videotoserver.connection.ssh.SSHServerXorgCommands.COMBI_MONITOR_STOP;
+import static com.groth.android.videotoserver.connection.ssh.SSHServerXorgCommands.RESTART_PULSE;
+
 import android.content.Context;
 import android.view.View;
 import android.view.ViewGroup;
@@ -9,10 +13,6 @@ import androidx.fragment.app.FragmentManager;
 import com.groth.android.videotoserver.R;
 
 import java.util.HashMap;
-
-import static com.groth.android.videotoserver.connection.ssh.SSHServerCommands.COMBI_MONITOR_START;
-import static com.groth.android.videotoserver.connection.ssh.SSHServerCommands.COMBI_MONITOR_STOP;
-import static com.groth.android.videotoserver.connection.ssh.SSHServerCommands.RESTART_PULSE;
 
 public class ButtonBar extends ServerButtonCollection implements View.OnLongClickListener {
 

@@ -1,6 +1,6 @@
 package com.groth.android.videotoserver.connection.ssh;
 
-public interface SSHServerCommands {
+public interface SSHServerXorgCommands {
     ServerCommand MOUSE_CLICK_LEFT = new ServerCommand("xdotool click 1",true);
     ServerCommand MOUSE_CLICK_RIGHT = new ServerCommand("xdotool click 2",true);
     ServerCommand MOUSE_CLICK_MIDDLE = new ServerCommand("xdotool click 3", true);

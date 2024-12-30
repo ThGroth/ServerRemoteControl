@@ -12,12 +12,12 @@ import android.view.View;
 import com.groth.android.videotoserver.R;
 import com.groth.android.videotoserver.connection.ConnectionHandler;
 import com.groth.android.videotoserver.connection.MouseClicks;
-import com.groth.android.videotoserver.connection.ssh.SSHServerCommands;
+import com.groth.android.videotoserver.connection.ssh.SSHServerXorgCommands;
 import com.groth.android.videotoserver.connection.ssh.ServerCommand;
 
 public class MouseButtonHandler
         extends ContextWrapper
-        implements View.OnClickListener, ServiceConnection, SSHServerCommands {
+        implements View.OnClickListener, ServiceConnection, SSHServerXorgCommands {
 
     private ConnectionHandler serverConnectionService;
 

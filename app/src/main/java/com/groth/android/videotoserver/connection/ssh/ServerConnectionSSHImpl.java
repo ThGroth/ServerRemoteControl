@@ -1,11 +1,13 @@
 package com.groth.android.videotoserver.connection.ssh;
 
+import static com.groth.android.videotoserver.connection.ServerConnection.ConnectionState.CONNECTED;
+import static com.groth.android.videotoserver.connection.ServerConnection.ConnectionState.UNCONNECTED;
+
 import android.content.Context;
 import android.util.Log;
 
 import com.groth.android.videotoserver.R;
 import com.groth.android.videotoserver.connection.ConnectionConfig;
-import com.groth.android.videotoserver.connection.MouseClicks;
 import com.groth.android.videotoserver.connection.ServerConnection;
 import com.jcraft.jsch.Channel;
 import com.jcraft.jsch.JSchException;
@@ -20,11 +22,8 @@ import java.io.OutputStreamWriter;
 import java.io.PipedInputStream;
 import java.io.PipedOutputStream;
 
-import static com.groth.android.videotoserver.connection.ServerConnection.ConnectionState.CONNECTED;
-import static com.groth.android.videotoserver.connection.ServerConnection.ConnectionState.UNCONNECTED;
 
-
-public class ServerConnectionSSHImpl implements ServerConnection, SSHServerCommands {
+public abstract class ServerConnectionSSHImpl implements ServerConnection, SSHServerLinuxCommands {
 
     private static final String TAG = ServerConnectionSSHImpl.class.getName();
     private final Context context;
@@ -93,6 +92,10 @@ public class ServerConnectionSSHImpl implements ServerConnection, SSHServerComma
     }
 
     @Override
+    public void startWebBrowser(String url) {
+        sendShellCommand(SEND_URL(url));
+    }
+    @Override
     public void sendShellCommand(ServerCommand cmd)
     {
         sendShellCommand(cmd.getCommand(),cmd.getWithGui());
@@ -127,28 +130,12 @@ public class ServerConnectionSSHImpl implements ServerConnection, SSHServerComma
         return cmd;
     }
 
-
-    @Override
-    public void mouseMove(double dx, double dy) {
-        double factor = connectionConfig.getMouseSensitivity() / 100.0D;
-
-        sendShellCommand(MOUSE_MOVE_RELATIVE(factor * dx, factor * dy));
+    public ConnectionConfig getConnectionConfig() {
+        return connectionConfig;
     }
 
-    @Override
-    public void mouseScroll(int dx, int dy) {
-
-    }
-
-    @Override
-    public void mouseClick(MouseClicks button) {
-        if (button.equals(MouseClicks.RIGHT_CLICK)) {
-            sendShellCommand(MOUSE_CLICK_RIGHT);
-        } else if (button.equals(MouseClicks.MIDDLE_CLICK)) {
-            sendShellCommand(MOUSE_CLICK_MIDDLE);
-        } else {
-            sendShellCommand(MOUSE_CLICK_LEFT);
-        }
+    public Context getContext() {
+        return context;
     }
 
     public void setIsConnected(ConnectionState state) {

@@ -9,7 +9,8 @@ import android.os.IBinder;
 
 import com.groth.android.videotoserver.connection.ssh.ConnectionCallbacks;
 import com.groth.android.videotoserver.connection.ssh.ServerConnectionFakeImpl;
-import com.groth.android.videotoserver.connection.ssh.ServerConnectionSSHImpl;
+import com.groth.android.videotoserver.connection.ssh.ServerConnectionSSHWaylandImpl;
+import com.groth.android.videotoserver.connection.ssh.ServerXorgConnectionSSHXImpl;
 
 public class ConnectionHandler extends Service
 {
@@ -26,8 +27,11 @@ public class ConnectionHandler extends Service
                                   Context context)
     {
         switch (connectionConfig.getType()) {
-            case SSH:
-                connection = new ServerConnectionSSHImpl(connectionConfig, context, callbackManager);
+            case WAYLAND:
+                connection = new ServerConnectionSSHWaylandImpl(connectionConfig, context, callbackManager);
+                return;
+            case XORG:
+                connection = new ServerXorgConnectionSSHXImpl(connectionConfig, context, callbackManager);
                 return;
             case FAKE:
                 connection = new ServerConnectionFakeImpl(context, callbackManager);

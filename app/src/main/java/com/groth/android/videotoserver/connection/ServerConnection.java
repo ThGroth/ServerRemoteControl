@@ -9,6 +9,10 @@ public interface ServerConnection {
     ConnectionState getConnectionState();
 
     void sendShellCommand(ServerCommand cmd);
+
+    void startWebBrowser(String url);
+
+    void sendText(String txt);
     void mouseMove(double dx, double dy);
     void mouseScroll(int dx, int dy);
     void mouseClick(MouseClicks button);
