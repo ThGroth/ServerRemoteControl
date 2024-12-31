@@ -42,6 +42,8 @@ public abstract class ServerConnectionSSHImpl implements ServerConnection, SSHSe
         this.connectionConfig = connectionConfig;
         this.callbackManager = callbackManager;
         this.context = context;
+
+
         PipedOutputStream pipedOutputStream = new PipedOutputStream();
         cmdOutputStream = new BufferedWriter(new OutputStreamWriter(pipedOutputStream));
         try {
@@ -101,6 +103,25 @@ public abstract class ServerConnectionSSHImpl implements ServerConnection, SSHSe
         sendShellCommand(cmd.getCommand(),cmd.getWithGui());
     }
 
+    public void sendShellCommand(String cmd, boolean withGUI, boolean withSudo) {
+        if (withSudo) {
+            cmd = "sudo -S -p '' " + cmd;
+        }
+        if (withGUI) {
+            cmd = modifyCmdForDisplay(cmd);
+        }
+        if (connectionState.equals(CONNECTED)) {
+            try {
+                cmdOutputStream.write(cmd);
+                cmdOutputStream.newLine();
+                cmdOutputStream.flush();
+            } catch (IOException e) {
+                Log.e(TAG, "error writing to output stream", e);
+            }
+        } else {
+            Log.w(TAG, "Could not send Command due to missing connection.");
+        }
+    }
     public void sendShellCommand(String cmd, boolean withGUI) {
         if (withGUI)
         {
@@ -179,7 +200,7 @@ public abstract class ServerConnectionSSHImpl implements ServerConnection, SSHSe
             }
             catch (IOException e)
             {
-                Log.e("tag","error",e);
+                Log.e(TAG, "io error", e);
             }
         }
 

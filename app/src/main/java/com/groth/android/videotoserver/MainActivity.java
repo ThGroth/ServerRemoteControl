@@ -151,14 +151,14 @@ public class MainActivity extends AppCompatActivity implements ServiceConnection
      */
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        switch (item.getItemId()) {
-            case R.id.settings:
-                Intent i = new Intent(this, MainSettingsActivity.class);
-                startActivity(i);
-                return true;
-            case R.id.menu_connect:
-                setupConnection();
-                return true;
+        if (item.getItemId() == R.id.settings) {
+            Intent i = new Intent(this, MainSettingsActivity.class);
+            startActivity(i);
+            return true;
+        }
+        if (item.getItemId() == R.id.menu_connect) {
+            setupConnection();
+            return true;
         }
         return super.onOptionsItemSelected(item);
     }

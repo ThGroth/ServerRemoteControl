@@ -40,5 +40,10 @@ public class ServerXorgConnectionSSHXImpl extends ServerConnectionSSHImpl implem
             sendShellCommand(MOUSE_CLICK_LEFT);
         }
     }
+
+    @Override
+    public ServerCommand SEND_URL(String url) {
+        return super.SEND_URL(url);
+    }
 }
 

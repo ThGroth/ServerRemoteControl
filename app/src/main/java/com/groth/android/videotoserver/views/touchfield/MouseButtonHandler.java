@@ -28,18 +28,13 @@ public class MouseButtonHandler
 
     @Override
     public void onClick(View view) {
-        switch (view.getId()) {
-            case R.id.leftMouseButton:
-                handleMouseClick(MouseClicks.LEFT_CLICK);
-                break;
-            case R.id.middleMouseButton:
-                handleMouseClick(MouseClicks.MIDDLE_CLICK);
-                break;
-            case R.id.rightMouseButton:
-                handleMouseClick(MouseClicks.RIGHT_CLICK);
-                break;
+        if (view.getId() == R.id.leftMouseButton) {
+            handleMouseClick(MouseClicks.LEFT_CLICK);
+        } else if (view.getId() == R.id.middleMouseButton) {
+            handleMouseClick(MouseClicks.MIDDLE_CLICK);
+        } else if (view.getId() == R.id.rightMouseButton) {
+            handleMouseClick(MouseClicks.RIGHT_CLICK);
         }
-
     }
 
     private void handleMouseClick(MouseClicks type) {

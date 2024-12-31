@@ -46,7 +46,7 @@ public class AddServerWizardStepTest extends AbstractAddServerWizardStepFragment
 
     private void saveNewServer()
     {
-        getCurrentConnectionConfig().setType(ConnectionConfig.ConnectionType.SSH);
+        getCurrentConnectionConfig().setType(ConnectionConfig.ConnectionType.WAYLAND);
         getOnConnectionChangeListener().onConnectionConfigAdded(getCurrentConnectionConfig() );
     }
 }

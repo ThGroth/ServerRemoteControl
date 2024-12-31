@@ -41,6 +41,16 @@ public class ServerConnectionFakeImpl implements ServerConnection {
 
     @Override
     public void sendShellCommand(ServerCommand cmd) {
+        //do nothing
+    }
+
+    @Override
+    public void startWebBrowser(String url) {
+        //do nothing
+    }
+
+    @Override
+    public void sendText(String txt) {
 
     }
 

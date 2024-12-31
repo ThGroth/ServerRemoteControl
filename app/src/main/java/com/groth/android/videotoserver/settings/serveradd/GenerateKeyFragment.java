@@ -59,20 +59,17 @@ public class GenerateKeyFragment extends AbstractConnectionConfigChangeFragment 
 
         @Override
         public void onClick(View view) {
-            switch (view.getId()) {
-                case R.id.GenerateKey:
-                    generateNewKey();
-                    break;
-                case R.id.CopyPublicKeyButton:
-                    copyPublicContentToClipboard();
-                    break;
-                case R.id.SendPublicKeyButton:
-                    sendPublicKeyByMail();
-                    break;
+            if (view.getId() == R.id.GenerateKey) {
+                generateNewKey();
+            } else if (view.getId() == R.id.CopyPublicKeyButton) {
+                copyPublicContentToClipboard();
+            } else if (view.getId() == R.id.SendPublicKeyButton) {
+                sendPublicKeyByMail();
             }
         }
 
-        private void copyPublicContentToClipboard() {
+
+    private void copyPublicContentToClipboard() {
             if (getContext() == null) return;
             ClipboardManager clipboard = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
             if (publicKeyFile == null) {
