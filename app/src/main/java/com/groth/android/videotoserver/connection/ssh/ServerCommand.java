@@ -1,5 +1,7 @@
 package com.groth.android.videotoserver.connection.ssh;
 
+import java.util.Locale;
+
 public class ServerCommand {
 
     public static ServerCommand EMPTY = new ServerCommand("",false);
@@ -29,7 +31,9 @@ public class ServerCommand {
     public String getCommand() {
         if (parameters != null)
         {
-            return String.format(command,parameters);
+            // Remote commands are shell input, not user-facing text. Use a fixed locale so
+            // floating-point arguments always use '.' regardless of the device locale.
+            return String.format(Locale.ROOT, command, parameters);
         }
         return command;
     }

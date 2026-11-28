@@ -188,7 +188,11 @@ public abstract class ServerConnectionSSHImpl implements ServerConnection, SSHSe
                 while ((receivedCmd = inputReader.readLine()) != null)
                 {
                     Log.d(TAG,"read: "+receivedCmd);
-                    sendShellCommand(receivedCmd);
+                    boolean status = sendShellCommand(receivedCmd);
+                    if (!status) {
+                        disconnect();
+                        return;
+                    }
                     if ( Thread.currentThread().isInterrupted() )
                     {
                         Log.d(TAG,"connection Thread is interrupted!");
@@ -204,20 +208,29 @@ public abstract class ServerConnectionSSHImpl implements ServerConnection, SSHSe
             }
         }
 
-        public void sendShellCommand(String cmd) {
+        /**
+         * Sends the given command.Checks if the connection is valid beforehand
+         * if not tries to reconnect. If reconnects fails returns false, true in
+         * all success cases
+         *
+         * @param cmd the command to send
+         * @return true if send was successful
+         */
+        public boolean sendShellCommand(String cmd) {
             if (reconnectAndCheckConnection() )
             {
                 try {
                     cmd += "\r\n";
                     sshCmdStream.write(cmd.getBytes());
                     sshCmdStream.flush();
+                    return true;
 
                 } catch (IOException e) {
-                    Log.e(TAG,"error sending cmd"+cmd,e);
+                    Log.e(TAG,"error sending cmd" + cmd, e);
+                    return false;
                 }
             }
-
-
+            return false;
         }
 
         private BufferedWriter getWritter() {
@@ -238,9 +251,13 @@ public abstract class ServerConnectionSSHImpl implements ServerConnection, SSHSe
             {
                 try {
                     if (!session.isConnected()) {
+                        //Reconnect Session
+                        Log.i(TAG, "Reconnect Session");
                         session.connect();
                     }
                     if (!channel.isConnected()) {
+                        // Reconnect Channel
+                        Log.i(TAG, "Reconnect Channel");
                         channel.connect();
                     }
                     return true;
