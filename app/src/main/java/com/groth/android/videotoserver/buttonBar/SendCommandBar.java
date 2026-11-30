@@ -18,6 +18,8 @@ import com.groth.android.videotoserver.R;
 import com.groth.android.videotoserver.connection.ConnectionHandler;
 import com.groth.android.videotoserver.connection.ssh.ServerCommand;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -31,6 +33,7 @@ public class SendCommandBar implements View.OnClickListener, ConnectionServiceLi
     public static final String PREFS_URL_HISTORY = "UrlHistory";
     private Context context;
     private Set<String> history;
+    private ArrayAdapter<String> historyAdapter;
     private AutoCompleteTextView inputText;
     private ImageButton sendButton;
     private CommandButtonState state;
@@ -39,7 +42,8 @@ public class SendCommandBar implements View.OnClickListener, ConnectionServiceLi
     public SendCommandBar(Context context) {
         this.context = context;
         SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
-        history = settings.getStringSet(PREFS_URL_HISTORY, new HashSet<>());
+        Set<String> storedHistory = settings.getStringSet(PREFS_URL_HISTORY, new HashSet<>());
+        history = storedHistory == null ? new HashSet<>() : new HashSet<>(storedHistory);
     }
 
     public void setEnabled(boolean activate) {
@@ -68,15 +72,21 @@ public class SendCommandBar implements View.OnClickListener, ConnectionServiceLi
 
     public void setInputText(AutoCompleteTextView inputText) {
         this.inputText = inputText;
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(
+        historyAdapter = new ArrayAdapter<>(
                 context, android.R.layout.simple_list_item_1,
-                history.toArray(new String[history.size()]));
+                new ArrayList<>(history));
+        inputText.setAdapter(historyAdapter);
     }
 
     private void addUrlToHistory(String url) {
-        if (!history.contains(url)) {
-            history.add(url);
+        String value = url == null ? "" : url.trim();
+        if (value.isEmpty() || !history.add(value)) {
+            return;
         }
+        if (historyAdapter != null) {
+            historyAdapter.add(value);
+        }
+        savePrefs();
     }
 
 
@@ -104,17 +114,20 @@ public class SendCommandBar implements View.OnClickListener, ConnectionServiceLi
     private void savePrefs() {
         SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
         SharedPreferences.Editor editor = settings.edit();
-        editor.putStringSet(PREFS_URL_HISTORY, history);
-
-        editor.commit();
+        editor.putStringSet(PREFS_URL_HISTORY, new HashSet<>(history));
+        editor.apply();
     }
 
     @Override
     public boolean onLongClick(View view) {
         AlertDialog.Builder builder = new AlertDialog.Builder(context);
+        int checkedItem = state == null ? 0 : state.getId();
         builder.setSingleChoiceItems(CommandButtonState.getCommandNames(),
-                0,
-                (dialogInterface, i) -> setState(CommandButtonState.getById(i)));
+                checkedItem,
+                (dialogInterface, i) -> {
+                    setState(CommandButtonState.getById(i));
+                    dialogInterface.dismiss();
+                });
         builder.create().show();
         return true;
     }
@@ -156,7 +169,7 @@ public class SendCommandBar implements View.OnClickListener, ConnectionServiceLi
     }
 
 
-    private enum CommandButtonState {
+    enum CommandButtonState {
         GUI_COMMAND(0, "Gui-Command", R.drawable.ic_gui_cmd_send),
         COMMAND(1, "Command", R.drawable.ic_cmd_send),
         FIREFOX_URL(2, "Url", R.drawable.ic_url_send),
@@ -187,7 +200,8 @@ public class SendCommandBar implements View.OnClickListener, ConnectionServiceLi
         }
 
         public static String[] getCommandNames() {
-            return byId.values().stream().map(CommandButtonState::getName).toArray(String[]::new);
+            // values() preserves declaration order, which is also the order of the ids.
+            return Arrays.stream(values()).map(CommandButtonState::getName).toArray(String[]::new);
         }
 
         public String getName() {

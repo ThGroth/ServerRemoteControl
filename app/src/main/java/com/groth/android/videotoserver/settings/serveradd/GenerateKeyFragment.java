@@ -96,6 +96,10 @@ public class GenerateKeyFragment extends AbstractConnectionConfigChangeFragment 
         }
 
         private void sendPublicKeyByMail(){
+            if (publicKeyFile == null) {
+                toastErrorMessage(getString(R.string.ErrorNoKeyGeneratedYet));
+                return;
+            }
             File cachedFile = new File(getActivity().getCacheDir(), publicKeyFile.getName());
             try {
                 copy(publicKeyFile,cachedFile);
@@ -145,22 +149,26 @@ public class GenerateKeyFragment extends AbstractConnectionConfigChangeFragment 
             }
 
 
-            KeyPair keyPair;
-            try {
-                OutputStream privateOS = new FileOutputStream(privateFile);
-                OutputStream publicOS = new FileOutputStream(publicFile);
-
+            KeyPair keyPair = null;
+            try (OutputStream privateOS = new FileOutputStream(privateFile);
+                 OutputStream publicOS = new FileOutputStream(publicFile)) {
                 keyPair = KeyPair.genKeyPair(jsch, type);
                 keyPair.writePrivateKey(privateOS , passphrase.getText().toString().getBytes());
                 keyPair.writePublicKey(publicOS, android.os.Build.MODEL);
                 publicKeyFile = publicFile;
 
-                System.out.println("Finger print: "+keyPair.getFingerPrint());
                 successNoteAndEnableButton(keyPair.getFingerPrint());
-                keyPair.dispose();
 
-            } catch (JSchException | FileNotFoundException e) {
-                e.printStackTrace();
+            } catch (JSchException | IOException e) {
+                publicKeyFile = null;
+                copyKeyButton.setEnabled(false);
+                sendKeyButton.setEnabled(false);
+                toastErrorMessage(getString(R.string.errorGeneratingKey));
+                return;
+            } finally {
+                if (keyPair != null) {
+                    keyPair.dispose();
+                }
             }
             // Save generated filename and passphrase in ConnectionConfig
 
@@ -170,8 +178,13 @@ public class GenerateKeyFragment extends AbstractConnectionConfigChangeFragment 
         }
 
     private String getFilename(ConnectionConfig currentConfig) {
-        String serverName = currentConfig.getServer().getName().replaceAll("[ \\\\/:*?\"<>|]", "");
-        ;
+        String serverName = "";
+        if (currentConfig.getServer() != null && currentConfig.getServer().getName() != null) {
+            serverName = currentConfig.getServer().getName().replaceAll("[ \\\\/:*?\"<>|]", "");
+        }
+        if (serverName.isEmpty()) {
+            serverName = "server";
+        }
         return serverName + "_key";
     }
 

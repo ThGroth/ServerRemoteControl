@@ -20,6 +20,7 @@ public class MouseButtonHandler
         implements View.OnClickListener, ServiceConnection, SSHServerXorgCommands {
 
     private ConnectionHandler serverConnectionService;
+    private boolean serviceBound = false;
 
     public MouseButtonHandler(Context base) {
         super(base);
@@ -53,14 +54,24 @@ public class MouseButtonHandler
 
     private boolean validateServerConnection()
     {
-        return serverConnectionService != null;
+        return serverConnectionService != null
+                && serverConnectionService.getConnection() != null;
     }
 
 
     private void connectService()
     {
         Intent service = new Intent(this, ConnectionHandler.class);
-        bindService(service, this, Context.BIND_IMPORTANT);
+        serviceBound = bindService(service, this,
+                Context.BIND_AUTO_CREATE | Context.BIND_IMPORTANT);
+    }
+
+    public void unbind() {
+        if (serviceBound) {
+            unbindService(this);
+            serviceBound = false;
+        }
+        serverConnectionService = null;
     }
 
     @Override

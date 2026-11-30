@@ -28,11 +28,11 @@ public abstract class ServerConnectionSSHImpl implements ServerConnection, SSHSe
     private static final String TAG = ServerConnectionSSHImpl.class.getName();
     private final Context context;
     private final ConnectionCallbacks callbackManager;
-    private ConnectionThread connectionThread;
+    private volatile ConnectionThread connectionThread;
 
     private BufferedWriter cmdOutputStream;
     private PipedInputStream cmdInputStream;
-    private ConnectionState connectionState = UNCONNECTED;
+    private volatile ConnectionState connectionState = UNCONNECTED;
 
     private ConnectionConfig connectionConfig = null;
 
@@ -73,11 +73,33 @@ public abstract class ServerConnectionSSHImpl implements ServerConnection, SSHSe
     {
         callbackManager.setupStatusPanel(com.groth.android.videotoserver.connection.ConnectionState.ReadyToConnect,
                 context.getString(R.string.status_not_connected));
+        connectionState = UNCONNECTED;
         if (connectionThread != null)
         {
             connectionThread.interrupt();
+            connectionThread.disconnect();
+            connectionThread = null;
         }
-        connectionState = UNCONNECTED;
+        closeCommandStreams();
+    }
+
+    private void closeCommandStreams() {
+        if (cmdOutputStream != null) {
+            try {
+                cmdOutputStream.close();
+            } catch (IOException e) {
+                Log.w(TAG, "Error closing command output stream", e);
+            }
+            cmdOutputStream = null;
+        }
+        if (cmdInputStream != null) {
+            try {
+                cmdInputStream.close();
+            } catch (IOException e) {
+                Log.w(TAG, "Error closing command input stream", e);
+            }
+            cmdInputStream = null;
+        }
     }
 
     @Override
@@ -110,7 +132,7 @@ public abstract class ServerConnectionSSHImpl implements ServerConnection, SSHSe
         if (withGUI) {
             cmd = modifyCmdForDisplay(cmd);
         }
-        if (connectionState.equals(CONNECTED)) {
+        if (connectionState.equals(CONNECTED) && cmdOutputStream != null) {
             try {
                 cmdOutputStream.write(cmd);
                 cmdOutputStream.newLine();
@@ -127,7 +149,7 @@ public abstract class ServerConnectionSSHImpl implements ServerConnection, SSHSe
         {
             cmd = modifyCmdForDisplay(cmd);
         }
-        if (connectionState.equals(CONNECTED))
+        if (connectionState.equals(CONNECTED) && cmdOutputStream != null)
         {
             try {
                 cmdOutputStream.write(cmd);
@@ -191,20 +213,25 @@ public abstract class ServerConnectionSSHImpl implements ServerConnection, SSHSe
                     boolean status = sendShellCommand(receivedCmd);
                     if (!status) {
                         disconnect();
+                        connectionState = UNCONNECTED;
                         return;
                     }
                     if ( Thread.currentThread().isInterrupted() )
                     {
                         Log.d(TAG,"connection Thread is interrupted!");
                         disconnect();
+                        connectionState = UNCONNECTED;
                         return;
                     }
                 }
                 Log.d(TAG,"end of thread!");
+                connectionState = UNCONNECTED;
             }
             catch (IOException e)
             {
                 Log.e(TAG, "io error", e);
+                disconnect();
+                connectionState = UNCONNECTED;
             }
         }
 
@@ -217,7 +244,7 @@ public abstract class ServerConnectionSSHImpl implements ServerConnection, SSHSe
          * @return true if send was successful
          */
         public boolean sendShellCommand(String cmd) {
-            if (reconnectAndCheckConnection() )
+            if (sshCmdStream != null && reconnectAndCheckConnection())
             {
                 try {
                     cmd += "\r\n";
@@ -247,7 +274,7 @@ public abstract class ServerConnectionSSHImpl implements ServerConnection, SSHSe
         }
 
         private boolean reconnectAndCheckConnection() {
-            if (session != null)
+            if (session != null && channel != null)
             {
                 try {
                     if (!session.isConnected()) {
@@ -271,11 +298,11 @@ public abstract class ServerConnectionSSHImpl implements ServerConnection, SSHSe
 
 
         public void disconnect() {
-            if (channel.isConnected() )
+            if (channel != null && channel.isConnected())
             {
                 channel.disconnect();
             }
-            if ( session.isConnected() )
+            if (session != null && session.isConnected())
             {
                 session.disconnect();
             }

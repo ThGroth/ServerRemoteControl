@@ -45,6 +45,7 @@ public class ButtonBar extends ServerButtonCollection implements View.OnLongClic
         HashMap<Integer, ServerCommandButton> buttonMap = getButtonHashMap();
         if (buttonMap.containsKey(view.getId())) {
             showButtonChangeDialog(buttonMap.get(view.getId()));
+            return true;
         }
         return false;
     }

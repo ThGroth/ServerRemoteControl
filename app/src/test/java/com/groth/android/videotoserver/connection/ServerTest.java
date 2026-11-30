@@ -17,15 +17,6 @@ public class ServerTest {
     }
 
     @Test
-    public void defaultConstructor_usesEmptyNameAndDefaultXScreen() {
-        Server server = new Server();
-
-        assertEquals("", server.getName());
-        assertEquals(":0", server.getXScreen());
-        assertEquals(0, server.getPort());
-    }
-
-    @Test
     public void namedConstructor_setsName() {
         Server server = new Server("Living room");
 
@@ -58,5 +49,14 @@ public class ServerTest {
         assertNotEquals(original, server("Living room", "192.168.1.20", 2222, ":0", "host-key"));
         assertNotEquals(original, server("Living room", "192.168.1.20", 22, ":1", "host-key"));
         assertNotEquals(original, server("Living room", "192.168.1.20", 22, ":0", "other-key"));
+    }
+
+    @Test
+    public void defaultConstructor_usesEmptyNameAndDefaultXScreen() {
+        Server server = new Server();
+
+        assertEquals("", server.getName());
+        assertEquals(":0", server.getXScreen());
+        assertEquals(22, server.getPort());
     }
 }

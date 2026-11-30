@@ -15,6 +15,7 @@ import androidx.annotation.Nullable;
 
 import com.groth.android.videotoserver.R;
 import com.groth.android.videotoserver.connection.ConnectionConfig;
+import com.groth.android.videotoserver.connection.Server;
 import com.groth.android.videotoserver.settings.serveradd.AddServerFragment;
 import com.groth.android.videotoserver.views.ServerConfigView;
 
@@ -64,13 +65,26 @@ public class MainSettingsFragment extends AbstractConnectionConfigChangeFragment
                 android.R.layout.simple_spinner_item, serverNames);
         serverAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         serverSelectSpinner.setAdapter(serverAdapter);
+
+        ConnectionConfig current = getCurrentConnectionConfig();
+        if (current != null) {
+            int currentIndex = serverNames.indexOf(current.toString());
+            if (currentIndex >= 0) {
+                serverSelectSpinner.setSelection(currentIndex, false);
+            }
+        }
         serverSelectSpinner.setOnItemSelectedListener( this );
 
     }
 
     private void addDummyServer() {
         if (!getConnectionConfigList().contains(ConnectionConfig.DUMMY_CONFIG)) {
-            getConnectionConfigList().add(ConnectionConfig.DUMMY_CONFIG);
+            // Use a fresh instance instead of the shared static profile so editing the
+            // placeholder cannot mutate global state.
+            ConnectionConfig dummy = new ConnectionConfig();
+            dummy.setType(ConnectionConfig.ConnectionType.FAKE);
+            dummy.setServer(new Server("Dummy"));
+            getConnectionConfigList().add(dummy);
         }
 
     }
@@ -92,8 +106,11 @@ public class MainSettingsFragment extends AbstractConnectionConfigChangeFragment
         Button changeButton = getView().findViewById(R.id.SettingMainChangeServer);
         changeButton.setOnClickListener(v ->
         {
+            ConnectionConfig current = getCurrentConnectionConfig();
+            if (current == null || current.getServer() == null) {
+                getOnConnectionChangeListener().newCurrentConnectionConfig();
+            }
             AddServerFragment nextFrag = new AddServerFragment();
-            getOnConnectionChangeListener().getCurrentConnectionConfig();
             getActivity().getSupportFragmentManager().beginTransaction()
                     .replace(R.id.MainSettingFragmentContainer, nextFrag)
                     .addToBackStack(null)
@@ -144,7 +161,8 @@ public class MainSettingsFragment extends AbstractConnectionConfigChangeFragment
     private void setSelectedServer(String serverName)
     {
         Optional<ConnectionConfig> currentConfig = getConnectionConfigList().stream()
-                .filter(conConf->serverName.equals(conConf.getServer().toString()) )
+                .filter(conConf -> conConf.getServer() != null
+                        && serverName.equals(conConf.getServer().toString()))
                 .findAny();
         if (currentConfig.isPresent()) {
             getOnConnectionChangeListener().onCurrentConnectionConfigChange(currentConfig.get(),true);

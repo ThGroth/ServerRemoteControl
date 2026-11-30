@@ -17,7 +17,7 @@ public interface SSHServerYdoToolCommands {
     }
 
     default ServerCommand SEND_TEXT(String text) {
-        return new ServerCommand("sudo ydotool type '%s'", true, text);
+        return new ServerCommand("sudo ydotool type %s", true, ShellQuoting.quote(text));
     }
 
 

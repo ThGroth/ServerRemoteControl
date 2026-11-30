@@ -7,6 +7,7 @@ import androidx.annotation.NonNull;
 import androidx.preference.PreferenceManager;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonParseException;
 import com.google.gson.reflect.TypeToken;
 import com.groth.android.videotoserver.connection.ConnectionConfig;
 
@@ -37,8 +38,9 @@ public class ServerConfigPreferenceManager {
     public Optional<ConnectionConfig> getServerConfigFromDB(String serverName , Context context)
     {
         return getServerConfigFromDB(context)
-                .stream()//
-                .filter(server -> serverName.equals(server.getServer().getName()))
+                .stream()
+                .filter(server -> server.getServer() != null
+                        && serverName.equals(server.getServer().getName()))
                 .findAny();
     }
 
@@ -46,12 +48,22 @@ public class ServerConfigPreferenceManager {
     {
         String serverListStr = pref.getString( SERVER_LIST_KEY , "");
         // deserialize if not empty
-        if (!serverListStr.isEmpty())
+        if (serverListStr == null || serverListStr.isEmpty())
         {
-            return gson.fromJson(serverListStr,
-                    new TypeToken<ArrayList<ConnectionConfig>>() { }.getType() );
+            return new ArrayList<>();
         }
-        return new ArrayList<>();
+        try {
+            List<ConnectionConfig> servers = gson.fromJson(serverListStr,
+                    new TypeToken<ArrayList<ConnectionConfig>>() { }.getType() );
+            if (servers == null) {
+                return new ArrayList<>();
+            }
+            servers.removeIf(server -> server == null || server.getServer() == null);
+            return servers;
+        } catch (JsonParseException e) {
+            // A corrupted preference must not prevent the settings screen from opening.
+            return new ArrayList<>();
+        }
     }
 
     public Optional<ConnectionConfig> getCurrentServerConfig( Context context )
@@ -63,12 +75,21 @@ public class ServerConfigPreferenceManager {
     {
         String serverStr = pref.getString( CURRENT_SERVER , "");
         // deserialize if not empty
-        if (!serverStr.isEmpty())
+        if (serverStr == null || serverStr.isEmpty())
         {
-            return Optional.of(gson.fromJson(serverStr,
-                    new TypeToken<ConnectionConfig>() { }.getType() ));
+            return Optional.empty();
         }
-        return Optional.empty();
+        try {
+            ConnectionConfig config = gson.fromJson(serverStr,
+                    new TypeToken<ConnectionConfig>() {
+                    }.getType());
+            return config == null || config.getServer() == null
+                    ? Optional.empty()
+                    : Optional.of(config);
+        } catch (JsonParseException e) {
+            // A corrupted preference must not prevent the settings screen from opening.
+            return Optional.empty();
+        }
     }
 
     public void setCurrentServerConfig(ConnectionConfig config, Context context)
@@ -86,7 +107,9 @@ public class ServerConfigPreferenceManager {
     public void addToStore(ConnectionConfig server, Context context) {
         SharedPreferences pref = PreferenceManager.getDefaultSharedPreferences( context );
         List<ConnectionConfig> serverList = getServerConfigFromDB( pref );
-        serverList.add(server);
+        if (!serverList.contains(server)) {
+            serverList.add(server);
+        }
         store(serverList,pref);
     }
 

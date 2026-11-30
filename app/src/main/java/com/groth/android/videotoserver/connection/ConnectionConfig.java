@@ -86,16 +86,16 @@ public class ConnectionConfig {
 
     public Boolean isKeyBased()
     {
-        return privateKeyFile != null; //TODO!
+        return privateKeyFile != null && !privateKeyFile.trim().isEmpty();
     }
 
     @Override
     public String toString() {
-        return server.toString();
+        return server == null ? "" : server.toString();
     }
 
     public String getServerHostKey() {
-        return server.getHostKey();
+        return server == null ? null : server.getHostKey();
     }
 
 

@@ -62,6 +62,12 @@ public class ButtonChangeDialog extends DialogFragment implements IconDialog.Cal
         getIcon = view.findViewById(R.id.buttonChangeImageButton);
         currentIcon = view.findViewById(R.id.buttonCurrentImage);
 
+        ServerCommand currentCommand = serverCommandButton.getCommand();
+        if (currentCommand != null) {
+            command.setText(currentCommand.getCommand());
+            withGui.setChecked(Boolean.TRUE.equals(currentCommand.getWithGui()));
+        }
+        currentIcon.setImageDrawable(serverCommandButton.getDrawable());
 
         cancel.setOnClickListener((View v) -> dismiss());
         getIcon.setOnClickListener((View v) -> {
@@ -78,6 +84,7 @@ public class ButtonChangeDialog extends DialogFragment implements IconDialog.Cal
         String newCommand = command.getText() == null ? "" : command.getText().toString();
         boolean useGui = withGui.isChecked();
         serverCommandButton.setCommand(new ServerCommand(newCommand, useGui));
+        dismiss();
     }
 
 

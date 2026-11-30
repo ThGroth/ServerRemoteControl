@@ -8,6 +8,16 @@ import org.junit.Test;
 
 public class SSHServerCommandsTest {
 
+    @Test
+    public void linuxCommands_haveExpectedTextAndGuiFlags() {
+        assertCommand("filmab", false, SSHServerLinuxCommands.COMBI_MONITOR_START);
+        assertCommand("filmaus", false, SSHServerLinuxCommands.COMBI_MONITOR_STOP);
+        assertCommand("switchonoff WZSound on", false, SSHServerLinuxCommands.WZ_SOUND_ON);
+        assertCommand("switchonoff WZSound off", false, SSHServerLinuxCommands.WZ_SOUND_OFF);
+        assertCommand("systemctl --user restart pulseaudio.service", false,
+                SSHServerLinuxCommands.RESTART_PULSE);
+    }
+
     private static void assertCommand(String expectedText, boolean expectedWithGui,
                                       ServerCommand command) {
         assertEquals(expectedText, command.getCommand());
@@ -19,29 +29,12 @@ public class SSHServerCommandsTest {
     }
 
     @Test
-    public void linuxCommands_haveExpectedTextAndGuiFlags() {
-        assertCommand("filmab", false, SSHServerLinuxCommands.COMBI_MONITOR_START);
-        assertCommand("filmaus", false, SSHServerLinuxCommands.COMBI_MONITOR_STOP);
-        assertCommand("switchonoff WZSound on", false, SSHServerLinuxCommands.WZ_SOUND_ON);
-        assertCommand("switchonoff WZSound off", false, SSHServerLinuxCommands.WZ_SOUND_OFF);
-        assertCommand("systemctl --user restart pulseaudio.service", false,
-                SSHServerLinuxCommands.RESTART_PULSE);
-    }
-
-    @Test
-    public void linuxSendUrl_buildsFirefoxCommand() {
+    public void linuxSendUrl_buildsQuotedFirefoxCommand() {
         SSHServerLinuxCommands commands = new SSHServerLinuxCommands() {
         };
 
-        assertCommand("firefox https://example.com", true,
+        assertCommand("firefox 'https://example.com'", true,
                 commands.SEND_URL("https://example.com"));
-    }
-
-    @Test
-    public void xorgMouseClicks_haveExpectedButtonsAndGuiFlags() {
-        assertCommand("xdotool click 1", true, SSHServerXorgCommands.MOUSE_CLICK_LEFT);
-        assertCommand("xdotool click 2", true, SSHServerXorgCommands.MOUSE_CLICK_RIGHT);
-        assertCommand("xdotool click 3", true, SSHServerXorgCommands.MOUSE_CLICK_MIDDLE);
     }
 
     @Test
@@ -62,12 +55,18 @@ public class SSHServerCommandsTest {
     }
 
     @Test
-    public void xorgSendUrl_buildsFirefoxCommand() {
+    public void xorgMouseClicks_haveExpectedButtonsAndGuiFlags() {
+        assertCommand("xdotool click 1", true, SSHServerXorgCommands.MOUSE_CLICK_LEFT);
+        assertCommand("xdotool click 3", true, SSHServerXorgCommands.MOUSE_CLICK_RIGHT);
+        assertCommand("xdotool click 2", true, SSHServerXorgCommands.MOUSE_CLICK_MIDDLE);
+    }
+
+    @Test
+    public void xorgSendText_escapesEmbeddedSingleQuotes() {
         SSHServerXorgCommands commands = new SSHServerXorgCommands() {
         };
 
-        assertCommand("firefox https://example.com", true,
-                commands.SEND_URL("https://example.com"));
+        assertCommand("xdotool type 'it'\\''s'", true, commands.SEND_TEXT("it's"));
     }
 
     @Test
@@ -92,5 +91,14 @@ public class SSHServerCommandsTest {
         };
 
         assertCommand("sudo ydotool type 'hello world'", true, commands.SEND_TEXT("hello world"));
+    }
+
+    @Test
+    public void xorgSendUrl_buildsQuotedFirefoxCommand() {
+        SSHServerXorgCommands commands = new SSHServerXorgCommands() {
+        };
+
+        assertCommand("firefox 'https://example.com'", true,
+                commands.SEND_URL("https://example.com"));
     }
 }

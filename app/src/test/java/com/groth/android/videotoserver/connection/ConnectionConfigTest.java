@@ -12,6 +12,15 @@ import org.junit.Test;
 
 public class ConnectionConfigTest {
 
+    @Test
+    public void defaultConfig_usesFakeTypeAndDefaultSensitivity() {
+        ConnectionConfig config = new ConnectionConfig();
+
+        assertEquals(ConnectionConfig.ConnectionType.FAKE, config.getType());
+        assertEquals(100, config.getMouseSensitivity());
+        assertFalse(config.isKeyBased());
+    }
+
     private static ConnectionConfig config() {
         Server server = new Server("Living room");
         server.setIp("192.168.1.20");
@@ -28,15 +37,6 @@ public class ConnectionConfigTest {
         config.setType(ConnectionConfig.ConnectionType.WAYLAND);
         config.setMouseSensitivity(150);
         return config;
-    }
-
-    @Test
-    public void defaultConfig_usesFakeTypeAndDefaultSensitivity() {
-        ConnectionConfig config = new ConnectionConfig();
-
-        assertEquals(ConnectionConfig.ConnectionType.FAKE, config.getType());
-        assertEquals(100, config.getMouseSensitivity());
-        assertFalse(config.isKeyBased());
     }
 
     @Test
@@ -61,15 +61,8 @@ public class ConnectionConfigTest {
     }
 
     @Test
-    public void isKeyBased_isTrueForAnyNonNullPrivateKeyFile() {
-        ConnectionConfig config = new ConnectionConfig();
-
-        config.setPrivateKeyFile("/keys/id_rsa");
-        assertTrue(config.isKeyBased());
-
-        // Current behavior: an empty path still counts as key-based.
-        config.setPrivateKeyFile("");
-        assertTrue(config.isKeyBased());
+    public void toString_isEmptyWithoutServer() {
+        assertEquals("", new ConnectionConfig().toString());
     }
 
     @Test
@@ -134,5 +127,19 @@ public class ConnectionConfigTest {
     public void dummyConfig_isFakeServerNamedDummy() {
         assertEquals(ConnectionConfig.ConnectionType.FAKE, ConnectionConfig.DUMMY_CONFIG.getType());
         assertEquals("Dummy", ConnectionConfig.DUMMY_CONFIG.getServer().getName());
+    }
+
+    @Test
+    public void isKeyBased_isTrueOnlyForANonBlankPrivateKeyFile() {
+        ConnectionConfig config = new ConnectionConfig();
+
+        config.setPrivateKeyFile("/keys/id_rsa");
+        assertTrue(config.isKeyBased());
+
+        config.setPrivateKeyFile("");
+        assertFalse(config.isKeyBased());
+
+        config.setPrivateKeyFile("   ");
+        assertFalse(config.isKeyBased());
     }
 }

@@ -33,7 +33,14 @@ public class AddServerWizardStepGeneral extends AbstractAddServerWizardStepFragm
         connectionConfig.getServer().setXScreen( display.getText().toString() );
 
         EditText port = getView().findViewById(R.id.AddServerPort);
-        connectionConfig.getServer().setPort( Integer.parseInt(port.getText().toString() ));
+        String portText = port.getText().toString().trim();
+        if (!portText.isEmpty()) {
+            try {
+                connectionConfig.getServer().setPort(Integer.parseInt(portText));
+            } catch (NumberFormatException e) {
+                // Keep the previous value instead of crashing while leaving the wizard.
+            }
+        }
     }
 
     @Override
@@ -52,6 +59,9 @@ public class AddServerWizardStepGeneral extends AbstractAddServerWizardStepFragm
         inputDisplay.setText( display == null ? "" : display );
 
         int port = connectionConfig.getServer().getPort();
+        if (port <= 0) {
+            port = 22;
+        }
         EditText inputPort = getView().findViewById(R.id.AddServerPort);
         inputPort.setText( String.valueOf(port) );
     }

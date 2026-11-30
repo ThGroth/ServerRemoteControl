@@ -26,6 +26,18 @@ public class ServerConfigPreferenceManagerTest {
     private ServerConfigPreferenceManager manager;
     private FakeSharedPreferences preferences;
 
+    @Before
+    public void setUp() {
+        manager = ServerConfigPreferenceManager.getInstance();
+        preferences = new FakeSharedPreferences();
+    }
+
+    @Test
+    public void emptyPreferences_returnEmptyServerListAndCurrentServer() {
+        assertTrue(manager.getServerConfigFromDB(preferences).isEmpty());
+        assertFalse(manager.getCurrentServerConfig(preferences).isPresent());
+    }
+
     private static ConnectionConfig config(String name, String ip, int port) {
         Server server = new Server(name);
         server.setIp(ip);
@@ -44,14 +56,13 @@ public class ServerConfigPreferenceManagerTest {
         return config;
     }
 
-    @Before
-    public void setUp() {
-        manager = ServerConfigPreferenceManager.getInstance();
-        preferences = new FakeSharedPreferences();
-    }
-
     @Test
-    public void emptyPreferences_returnEmptyServerListAndCurrentServer() {
+    public void nullJsonValues_areTreatedAsEmpty() {
+        preferences.edit()
+                .putString("SERVER_LIST", "null")
+                .putString("CURRENT_SERVER", "null")
+                .apply();
+
         assertTrue(manager.getServerConfigFromDB(preferences).isEmpty());
         assertFalse(manager.getCurrentServerConfig(preferences).isPresent());
     }
@@ -114,6 +125,17 @@ public class ServerConfigPreferenceManagerTest {
 
         List<ConnectionConfig> restored = manager.getServerConfigFromDB(preferences);
         assertEquals(java.util.Collections.singletonList(third), restored);
+    }
+
+    @Test
+    public void malformedJsonValues_areTreatedAsEmpty() {
+        preferences.edit()
+                .putString("SERVER_LIST", "not valid json")
+                .putString("CURRENT_SERVER", "{broken")
+                .apply();
+
+        assertTrue(manager.getServerConfigFromDB(preferences).isEmpty());
+        assertFalse(manager.getCurrentServerConfig(preferences).isPresent());
     }
 
     private static final class FakeSharedPreferences implements SharedPreferences {

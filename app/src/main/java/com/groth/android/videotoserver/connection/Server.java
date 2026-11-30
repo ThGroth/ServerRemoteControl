@@ -13,7 +13,7 @@ public class Server {
     private String xScreen = ":0"; // Unix Screen for content
 
 
-    private int port;
+    private int port = 22;
 
     public Server(String name) {
         this.name = name;

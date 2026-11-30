@@ -41,6 +41,8 @@ public class MainActivity extends AppCompatActivity implements ServiceConnection
     private ConnectionHandler connectionHandler;
     private ButtonBar buttonBar;
     private SendCommandBar openPageBar;
+    private MouseButtonHandler mouseButtonHandler;
+    private boolean serviceBound = false;
     List<ConnectionServiceListeners> connectionServiceListenersList = new ArrayList<>();
 
     @Override
@@ -54,8 +56,8 @@ public class MainActivity extends AppCompatActivity implements ServiceConnection
         initOpenPageBar();
         initButtonBar();
         // Mouse buttons have their own handler
-        MouseButtonHandler buttonClickHandler = new MouseButtonHandler(this);
-        registerMouseButtons(buttonClickHandler);
+        mouseButtonHandler = new MouseButtonHandler(this);
+        registerMouseButtons(mouseButtonHandler);
 
         checkPermissions();
         setupStatusPanel(ConnectionState.ServiceLoading,"");
@@ -78,12 +80,18 @@ public class MainActivity extends AppCompatActivity implements ServiceConnection
 
     @Override
     protected void onDestroy() {
+        if (mouseButtonHandler != null) {
+            mouseButtonHandler.unbind();
+            mouseButtonHandler = null;
+        }
+        if (serviceBound) {
+            unbindService(this);
+            serviceBound = false;
+        }
         super.onDestroy();
-        unbindService(this);
     }
 
     private void registerMouseButtons(MouseButtonHandler buttonClickHandler) {
-        findViewById(R.id.cmdButtonContainer).setOnClickListener(buttonClickHandler);
         findViewById(R.id.leftMouseButton).setOnClickListener(buttonClickHandler);
         findViewById(R.id.middleMouseButton).setOnClickListener(buttonClickHandler);
         findViewById(R.id.rightMouseButton).setOnClickListener(buttonClickHandler);
@@ -167,7 +175,8 @@ public class MainActivity extends AppCompatActivity implements ServiceConnection
     private void connectService()
     {
         Intent service = new Intent(getApplicationContext(), ConnectionHandler.class);
-        getApplicationContext().bindService( service, this, Context.BIND_AUTO_CREATE);
+        serviceBound = getApplicationContext().bindService(
+                service, this, Context.BIND_AUTO_CREATE);
     }
 
     @Override
@@ -183,10 +192,15 @@ public class MainActivity extends AppCompatActivity implements ServiceConnection
     }
 
     private void setupConnection() {
+        if (connectionHandler == null) {
+            displayErrorMessage(getString(R.string.service_not_ready));
+            return;
+        }
         ServerConnection connection = connectionHandler.getConnection();
         if (connection != null)
         {
             connection.disconnect();
+            notifyServiceStopped();
         }
         ServerConfigPreferenceManager manager = ServerConfigPreferenceManager.getInstance();
         Optional<ConnectionConfig> config = manager.getCurrentServerConfig(this);
@@ -205,7 +219,16 @@ public class MainActivity extends AppCompatActivity implements ServiceConnection
 
     @Override
     public void onServiceDisconnected(ComponentName componentName) {
-        // TODO toast or so
+        connectionHandler = null;
+        notifyServiceStopped();
+        setupStatusPanel(ConnectionState.ReadyToConnect,
+                getString(R.string.status_not_connected));
+    }
+
+    private void notifyServiceStopped() {
+        for (ConnectionServiceListeners listener : connectionServiceListenersList) {
+            listener.onServiceStopped();
+        }
     }
 
 

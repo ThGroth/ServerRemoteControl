@@ -26,12 +26,13 @@ public class TouchfieldView extends View implements ServiceConnection
     private String debugText = "";
     private Paint debugPaint;
     private ConnectionHandler serverConnectionService;
+    private TouchPoint lastMovePosition;
+    private boolean serviceBound = false;
 
 
     public TouchfieldView(Context c, AttributeSet attrs) {
         super(c);
 
-        connectService();
         touchState = new TouchState();
         backgroundPaint = new Paint();
         backgroundPaint.setColor(Color.DKGRAY);
@@ -74,9 +75,10 @@ public class TouchfieldView extends View implements ServiceConnection
     }
 
     public boolean handleSingleFingerTouchEvent(MotionEvent event) {
-        switch (event.getAction()) {
+        switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 touchState.touch_start();
+                lastMovePosition = copyOf(touchState.getCurrentFingerPosition());
                 invalidate();
                 break;
             case MotionEvent.ACTION_MOVE:
@@ -93,20 +95,34 @@ public class TouchfieldView extends View implements ServiceConnection
                     }
                 }
 
+                TouchPoint currentPosition = touchState.getCurrentFingerPosition();
+                TouchPoint moveDelta = lastMovePosition == null
+                        ? currentPosition.getVectorFrom(touchState.getStartFingerPosition())
+                        : currentPosition.getVectorFrom(lastMovePosition);
+
                 String mode = TouchType.DRAG.equals(touchState.getTouchType()) ? "in drag mode to " : "";
                 debugText = "Move "
                         + mode
-                        + touchState.getMoveVector() +
+                        + moveDelta +
                         " startpoint: "+touchState.getStartFingerPosition();
-                handleMouseMove(touchState.getMoveVector() );
+                handleMouseMove(moveDelta);
+                lastMovePosition = copyOf(currentPosition);
                 invalidate();
                 break;
             case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL:
                 // TODO Check if multitouch is needed here too
                 if (TouchType.DRAG.equals(touchState.getTouchType()) )
                 {
                     debugText = "End of drag.";
                     handleMouseClick(MouseClicks.DRAG_CLICK_RELEASE);
+                }
+                if (TouchType.DRAG.equals(touchState.getTouchType())
+                        || event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+                    lastMovePosition = null;
+                    touchState.touch_up();
+                    invalidate();
+                    break;
                 }
                 if (touchState.computeIsSimpleClick() )
                 {
@@ -115,11 +131,16 @@ public class TouchfieldView extends View implements ServiceConnection
                 }
                 // normal movement already done.
                 // reset the touch state
+                lastMovePosition = null;
                 touchState.touch_up();
                 invalidate();
                 break;
         }
         return true;
+    }
+
+    private TouchPoint copyOf(TouchPoint point) {
+        return new TouchPoint(point.x, point.y, point.getTouchTime());
     }
 
 
@@ -255,10 +276,30 @@ public class TouchfieldView extends View implements ServiceConnection
     }
 
 
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        connectService();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        if (serviceBound) {
+            getContext().unbindService(this);
+            serviceBound = false;
+        }
+        serverConnectionService = null;
+        super.onDetachedFromWindow();
+    }
+
     private void connectService()
     {
+        if (serviceBound) {
+            return;
+        }
         Intent service = new Intent(getContext(), ConnectionHandler.class);
-        getContext().bindService(service, this, Context.BIND_IMPORTANT);
+        serviceBound = getContext().bindService(
+                service, this, Context.BIND_AUTO_CREATE | Context.BIND_IMPORTANT);
     }
 
     @Override

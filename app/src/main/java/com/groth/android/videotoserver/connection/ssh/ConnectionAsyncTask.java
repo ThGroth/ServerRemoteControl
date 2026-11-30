@@ -64,7 +64,7 @@ public class ConnectionAsyncTask extends AsyncTask<Void , Void , Boolean> {
         super.onPostExecute(result);
 
         // and update the status text:
-        if ( result.booleanValue() )
+        if (Boolean.TRUE.equals(result))
         {
             // register the channel and the session and start the worker thread.
             callingConnectionImpl.startConnectionThread(sshSession,channel,cmdStream);
@@ -142,6 +142,9 @@ public class ConnectionAsyncTask extends AsyncTask<Void , Void , Boolean> {
             } catch (IOException e)
             {
                 Log.e(TAG,"Error init comand stream",e);
+                errorMsg = e.getLocalizedMessage();
+                disconnectQuietly();
+                return Boolean.FALSE;
             }
             channel.setInputStream(in);
             channel.connect(3000);
@@ -150,8 +153,30 @@ public class ConnectionAsyncTask extends AsyncTask<Void , Void , Boolean> {
             Log.w(TAG,"Connection failed.");
             Log.w(TAG,Log.getStackTraceString(e));
             errorMsg = e.getLocalizedMessage();
+            disconnectQuietly();
             return Boolean.FALSE;
         }
-        return Boolean.valueOf(sshSession.isConnected());
+        if (!sshSession.isConnected()) {
+            disconnectQuietly();
+            return Boolean.FALSE;
+        }
+        return Boolean.TRUE;
+    }
+
+    private void disconnectQuietly() {
+        try {
+            if (channel != null && channel.isConnected()) {
+                channel.disconnect();
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Error disconnecting channel after failed connect.", e);
+        }
+        try {
+            if (sshSession != null && sshSession.isConnected()) {
+                sshSession.disconnect();
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Error disconnecting session after failed connect.", e);
+        }
     }
 }

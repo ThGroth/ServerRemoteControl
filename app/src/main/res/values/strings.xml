@@ -39,12 +39,14 @@
     <string name="errorConnecting">Error connecting</string>
     <string name="readyToConnect">ready to connect</string>
     <string name="NoConnectionConfigAvailable">There is no Server configured</string>
+    <string name="service_not_ready">Connection service is not ready yet</string>
     <string name="CopyPublicKey">Copy Public Key</string>
     <string name="GenerateNewKey">Generate new Key Pair</string>
     <string name="UseExternalStorage">Store files external</string>
     <string name="ErrorNoKeyGeneratedYet">No file generated yet</string>
     <string name="PublicKey">Public Key</string>
     <string name="ErrorReadingKeyFile">Error reading key file.</string>
+    <string name="errorGeneratingKey">Could not generate key.</string>
     <string name="KeyGenerated">Key generated. Fingerprint is:</string>
     <string name="SendPublicKey">Share public Key</string>
     <string name="share">share</string>

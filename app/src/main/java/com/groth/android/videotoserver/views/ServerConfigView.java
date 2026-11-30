@@ -32,6 +32,7 @@ public class ServerConfigView extends LinearLayout {
 
     public void setServerConfig(ConnectionConfig config) {
         if (config==null || config.getServer()==null) {
+            setNoServerConfig();
             return;
         }
         // First child is just the label, so we skip this one and start with index 1
@@ -51,10 +52,11 @@ public class ServerConfigView extends LinearLayout {
     }
 
     public void setNoServerConfig() {
-
-        // First child is just the label, so we skip this one and start with index 1
+        // First child is just the label, so we skip this one and start with index 1.
         getTextAtChild(1).setText(R.string.NoServerConnected);
-
+        for (int i = 2; i <= 5; i++) {
+            getTextAtChild(i).setText("");
+        }
     }
 
 

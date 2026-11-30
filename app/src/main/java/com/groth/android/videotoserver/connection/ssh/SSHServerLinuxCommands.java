@@ -9,7 +9,7 @@ public interface SSHServerLinuxCommands {
             "systemctl --user restart pulseaudio.service", false);
 
     default ServerCommand SEND_URL(String url) {
-        return new ServerCommand("firefox %s", true, url);
+        return new ServerCommand("firefox %s", true, ShellQuoting.quote(url));
     }
 
 
