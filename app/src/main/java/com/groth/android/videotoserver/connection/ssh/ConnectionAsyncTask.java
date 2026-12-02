@@ -13,12 +13,27 @@ import com.jcraft.jsch.JSchException;
 import com.jcraft.jsch.Session;
 
 import java.io.IOException;
+import java.io.OutputStream;
 import java.io.PipedInputStream;
 import java.io.PipedOutputStream;
 
 public class ConnectionAsyncTask extends AsyncTask<Void , Void , Boolean> {
 
     private static final String TAG = ConnectionAsyncTask.class.getName();
+
+    // The shell channel output is never used by the app. It has to be consumed anyway,
+    // otherwise the SSH flow-control window fills up (the shell echoes every command) and
+    // the connection stalls under command bursts such as a drag/mouse-move stream.
+    private static final OutputStream DISCARD_OUTPUT = new OutputStream() {
+        @Override
+        public void write(int b) {
+        }
+
+        @Override
+        public void write(byte[] b, int off, int len) {
+        }
+    };
+
     private Session sshSession;
     private String errorMsg = "";
     private final ServerConnectionSSHImpl callingConnectionImpl;
@@ -136,7 +151,7 @@ public class ConnectionAsyncTask extends AsyncTask<Void , Void , Boolean> {
             sshSession.connect();
 
             channel = sshSession.openChannel("shell");
-            PipedInputStream in = new PipedInputStream();
+            PipedInputStream in = new PipedInputStream(ServerConnectionSSHImpl.COMMAND_PIPE_SIZE);
             try {
                 cmdStream = new PipedOutputStream(in);
             } catch (IOException e)
@@ -147,6 +162,9 @@ public class ConnectionAsyncTask extends AsyncTask<Void , Void , Boolean> {
                 return Boolean.FALSE;
             }
             channel.setInputStream(in);
+            // Drain stdout/stderr so the remote window cannot fill and block the shell.
+            channel.setOutputStream(DISCARD_OUTPUT);
+            channel.setExtOutputStream(DISCARD_OUTPUT);
             channel.connect(3000);
         }
         catch( JSchException e){

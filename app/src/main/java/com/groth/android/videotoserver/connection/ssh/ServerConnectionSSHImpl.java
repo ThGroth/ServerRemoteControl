@@ -26,6 +26,8 @@ import java.io.PipedOutputStream;
 public abstract class ServerConnectionSSHImpl implements ServerConnection, SSHServerLinuxCommands {
 
     private static final String TAG = ServerConnectionSSHImpl.class.getName();
+    // Large enough to absorb a burst of mouse-move commands without blocking the UI thread.
+    static final int COMMAND_PIPE_SIZE = 64 * 1024;
     private final Context context;
     private final ConnectionCallbacks callbackManager;
     private volatile ConnectionThread connectionThread;
@@ -47,7 +49,7 @@ public abstract class ServerConnectionSSHImpl implements ServerConnection, SSHSe
         PipedOutputStream pipedOutputStream = new PipedOutputStream();
         cmdOutputStream = new BufferedWriter(new OutputStreamWriter(pipedOutputStream));
         try {
-            cmdInputStream = new PipedInputStream(pipedOutputStream);
+            cmdInputStream = new PipedInputStream(pipedOutputStream, COMMAND_PIPE_SIZE);
         } catch (IOException e) {
             Log.e(TAG,"Error initializing command output stream",e);
         }

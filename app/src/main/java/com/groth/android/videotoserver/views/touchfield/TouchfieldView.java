@@ -22,6 +22,8 @@ public class TouchfieldView extends View implements ServiceConnection
     // Tap tolerance for touch screens: at least twice the platform touch slop and never
     // below 24dp. Finger jitter on lift-off is usually larger than the standard touch slop.
     private static final float MIN_TAP_TOLERANCE_DP = 24f;
+    // Don't spawn one remote command per touch event; 16 ms is one 60 Hz frame.
+    private static final long MIN_MOVE_SEND_INTERVAL_MS = 16;
 
     private final Paint backgroundPaint;
 
@@ -32,6 +34,8 @@ public class TouchfieldView extends View implements ServiceConnection
     private Paint debugPaint;
     private ConnectionHandler serverConnectionService;
     private TouchPoint lastMovePosition;
+    private long lastMoveSentTime;
+    private boolean multiTouchActive = false;
     private boolean serviceBound = false;
 
 
@@ -69,18 +73,35 @@ public class TouchfieldView extends View implements ServiceConnection
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        int action = event.getActionMasked();
         touchState.setCurrentFingerPosition(
                 new TouchPoint(event.getX(), event.getY(), event.getEventTime()));
-        switch (event.getPointerCount()) {
-            case 1:
-                return handleSingleFingerTouchEvent(event);
-            case 2:
-                return handleTwoFingerTouchEvent(event);
-            case 3:
-                return handleThreeFingerTouchEvent(event);
-            default:
-                return false;
+
+        if (action == MotionEvent.ACTION_CANCEL) {
+            finishGesture(true);
+            multiTouchActive = false;
+            return true;
         }
+
+        if (event.getPointerCount() > 1) {
+            // Multi-touch is not implemented yet. Cancel the active gesture, but first
+            // release a drag so the remote mouse button cannot stay pressed.
+            if (!multiTouchActive) {
+                multiTouchActive = true;
+                finishGesture(true);
+            }
+            return true;
+        }
+
+        if (multiTouchActive) {
+            if (action == MotionEvent.ACTION_UP) {
+                multiTouchActive = false;
+                finishGesture(true);
+            }
+            return true;
+        }
+
+        return handleSingleFingerTouchEvent(event);
     }
 
     public boolean handleSingleFingerTouchEvent(MotionEvent event) {
@@ -91,6 +112,7 @@ public class TouchfieldView extends View implements ServiceConnection
                 touchState.touch_up();
                 touchState.touch_start();
                 lastMovePosition = copyOf(touchState.getCurrentFingerPosition());
+                lastMoveSentTime = event.getEventTime();
                 debugText = "Touch down.";
                 invalidate();
                 break;
@@ -111,54 +133,78 @@ public class TouchfieldView extends View implements ServiceConnection
                 TouchPoint currentPosition = touchState.getCurrentFingerPosition();
                 if (TouchType.MOVE.equals(touchState.getTouchType())
                         || TouchType.DRAG.equals(touchState.getTouchType())) {
-                    TouchPoint moveDelta = lastMovePosition == null
-                            ? currentPosition.getVectorFrom(touchState.getStartFingerPosition())
-                            : currentPosition.getVectorFrom(lastMovePosition);
-
-                    String mode = TouchType.DRAG.equals(touchState.getTouchType()) ? "in drag mode to " : "";
-                    debugText = "Move "
-                            + mode
-                            + moveDelta +
-                            " startpoint: " + touchState.getStartFingerPosition();
-                    handleMouseMove(moveDelta);
-                    lastMovePosition = copyOf(currentPosition);
+                    if (event.getEventTime() - lastMoveSentTime >= MIN_MOVE_SEND_INTERVAL_MS) {
+                        sendMouseMoveTo(currentPosition);
+                        lastMoveSentTime = event.getEventTime();
+                    }
                 } else {
                     debugText = "Tap jitter " + touchState.getMoveVector();
                 }
                 invalidate();
                 break;
             case MotionEvent.ACTION_UP:
+                finishGesture(false);
+                break;
             case MotionEvent.ACTION_CANCEL:
-                // TODO Check if multitouch is needed here too
-                boolean isDrag = TouchType.DRAG.equals(touchState.getTouchType());
-                if (isDrag) {
-                    debugText = "End of drag.";
-                    handleMouseClick(MouseClicks.DRAG_CLICK_RELEASE);
-                } else if (event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
-                    debugText = "Touch canceled.";
-                } else if (touchState.computeIsSimpleClick()) {
-                    if (handleMouseClick(MouseClicks.LEFT_CLICK)) {
-                        debugText = "Simple Click.";
-                        // Keep the view accessible/consistent with a normal Android click.
-                        performClick();
-                    } else {
-                        debugText = "Click not sent: no server connection.";
-                    }
-                } else {
-                    debugText = "Move gesture ended.";
-                }
-                // normal movement already done.
-                // reset the touch state
-                lastMovePosition = null;
-                touchState.touch_up();
-                invalidate();
+                finishGesture(true);
                 break;
         }
         return true;
     }
 
+    private void finishGesture(boolean canceled) {
+        TouchPoint releasePosition = touchState.getCurrentFingerPosition();
+        if ((TouchType.MOVE.equals(touchState.getTouchType())
+                || TouchType.DRAG.equals(touchState.getTouchType()))
+                && lastMovePosition != null
+                && releasePosition.spaceDistanceTo(lastMovePosition) > 0) {
+            // Flush movement that was coalesced by the 60 Hz throttle.
+            sendMouseMoveTo(releasePosition);
+        }
+
+        boolean isDrag = TouchType.DRAG.equals(touchState.getTouchType());
+        if (isDrag) {
+            debugText = "End of drag.";
+            handleMouseClick(MouseClicks.DRAG_CLICK_RELEASE);
+        } else if (canceled) {
+            debugText = "Touch canceled.";
+        } else if (touchState.computeIsSimpleClick()) {
+            if (handleMouseClick(MouseClicks.LEFT_CLICK)) {
+                debugText = "Simple Click.";
+                // Keep the view accessible/consistent with a normal Android click.
+                performClick();
+            } else {
+                debugText = "Click not sent: no server connection.";
+            }
+        } else {
+            debugText = "Move gesture ended.";
+        }
+
+        lastMovePosition = null;
+        touchState.touch_up();
+        invalidate();
+    }
+
     private TouchPoint copyOf(TouchPoint point) {
         return new TouchPoint(point.x, point.y, point.getTouchTime());
+    }
+
+    private void sendMouseMoveTo(TouchPoint currentPosition) {
+        if (lastMovePosition != null
+                && currentPosition.spaceDistanceTo(lastMovePosition) == 0) {
+            return;
+        }
+        TouchPoint moveDelta = lastMovePosition == null
+                ? currentPosition.getVectorFrom(touchState.getStartFingerPosition())
+                : currentPosition.getVectorFrom(lastMovePosition);
+
+        String mode = TouchType.DRAG.equals(touchState.getTouchType()) ? "in drag mode to " : "";
+        debugText = "Move "
+                + mode
+                + moveDelta +
+                " startpoint: " + touchState.getStartFingerPosition();
+        handleMouseMove(moveDelta);
+        lastMovePosition = copyOf(currentPosition);
     }
 
 
@@ -304,6 +350,10 @@ public class TouchfieldView extends View implements ServiceConnection
 
     @Override
     protected void onDetachedFromWindow() {
+        if (TouchType.DRAG.equals(touchState.getTouchType())) {
+            // Never leave the remote mouse button pressed when the view goes away.
+            finishGesture(true);
+        }
         if (serviceBound) {
             getContext().unbindService(this);
             serviceBound = false;
