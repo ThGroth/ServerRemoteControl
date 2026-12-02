@@ -21,7 +21,12 @@ public class ServerConnectionSSHWaylandImpl extends ServerConnectionSSHImpl impl
     public void mouseMove(double dx, double dy) {
         double factor = getConnectionConfig().getMouseSensitivity() / 100.0D;
 
-        sendShellCommand(MOUSE_MOVE_RELATIVE(factor * dx, factor * dy));
+        enqueueMouseMove(factor * dx, factor * dy);
+    }
+
+    @Override
+    protected ServerCommand createMouseMoveCommand(double dx, double dy) {
+        return MOUSE_MOVE_RELATIVE(dx, dy);
     }
 
     @Override
@@ -38,7 +43,7 @@ public class ServerConnectionSSHWaylandImpl extends ServerConnectionSSHImpl impl
         } else if (button.equals(MouseClicks.DRAG_CLICK_HOLD)) {
             sendShellCommand(MOUSE_LEFT_DOWN);
         } else if (button.equals(MouseClicks.DRAG_CLICK_RELEASE)) {
-            sendShellCommand(MOUSE_LEFT_UP);
+            sendUrgentShellCommand(MOUSE_LEFT_UP);
         } else {
             sendShellCommand(MOUSE_CLICK_LEFT);
         }

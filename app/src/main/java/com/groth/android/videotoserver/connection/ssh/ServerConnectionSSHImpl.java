@@ -13,27 +13,21 @@ import com.jcraft.jsch.Channel;
 import com.jcraft.jsch.JSchException;
 import com.jcraft.jsch.Session;
 
-import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
-import java.io.PipedInputStream;
-import java.io.PipedOutputStream;
+import java.util.ArrayDeque;
 
 
 public abstract class ServerConnectionSSHImpl implements ServerConnection, SSHServerLinuxCommands {
 
     private static final String TAG = ServerConnectionSSHImpl.class.getName();
-    // Large enough to absorb a burst of mouse-move commands without blocking the UI thread.
-    static final int COMMAND_PIPE_SIZE = 64 * 1024;
     private final Context context;
     private final ConnectionCallbacks callbackManager;
     private volatile ConnectionThread connectionThread;
 
-    private BufferedWriter cmdOutputStream;
-    private PipedInputStream cmdInputStream;
+    private final ArrayDeque<QueuedCommand> commandQueue = new ArrayDeque<>();
+    private final Object commandQueueLock = new Object();
     private volatile ConnectionState connectionState = UNCONNECTED;
 
     private ConnectionConfig connectionConfig = null;
@@ -44,15 +38,6 @@ public abstract class ServerConnectionSSHImpl implements ServerConnection, SSHSe
         this.connectionConfig = connectionConfig;
         this.callbackManager = callbackManager;
         this.context = context;
-
-
-        PipedOutputStream pipedOutputStream = new PipedOutputStream();
-        cmdOutputStream = new BufferedWriter(new OutputStreamWriter(pipedOutputStream));
-        try {
-            cmdInputStream = new PipedInputStream(pipedOutputStream, COMMAND_PIPE_SIZE);
-        } catch (IOException e) {
-            Log.e(TAG,"Error initializing command output stream",e);
-        }
     }
 
     public void connect()
@@ -63,9 +48,9 @@ public abstract class ServerConnectionSSHImpl implements ServerConnection, SSHSe
         // The connection flag will be set by the Post Method of the AsyncTask.
     }
 
-    public void startConnectionThread(Session session, Channel channel, PipedOutputStream sshCmdStream)
+    public void startConnectionThread(Session session, Channel channel)
     {
-        connectionThread = new ConnectionThread(session, channel, cmdInputStream, sshCmdStream);
+        connectionThread = new ConnectionThread(session, channel);
         connectionThread.start();
 
     }
@@ -76,45 +61,22 @@ public abstract class ServerConnectionSSHImpl implements ServerConnection, SSHSe
         callbackManager.setupStatusPanel(com.groth.android.videotoserver.connection.ConnectionState.ReadyToConnect,
                 context.getString(R.string.status_not_connected));
         connectionState = UNCONNECTED;
+        synchronized (commandQueueLock) {
+            commandQueue.clear();
+            commandQueueLock.notifyAll();
+        }
         if (connectionThread != null)
         {
             connectionThread.interrupt();
             connectionThread.disconnect();
             connectionThread = null;
         }
-        closeCommandStreams();
-    }
-
-    private void closeCommandStreams() {
-        if (cmdOutputStream != null) {
-            try {
-                cmdOutputStream.close();
-            } catch (IOException e) {
-                Log.w(TAG, "Error closing command output stream", e);
-            }
-            cmdOutputStream = null;
-        }
-        if (cmdInputStream != null) {
-            try {
-                cmdInputStream.close();
-            } catch (IOException e) {
-                Log.w(TAG, "Error closing command input stream", e);
-            }
-            cmdInputStream = null;
-        }
     }
 
     @Override
     public ConnectionState getConnectionState()
     {
-        if (connectionState.equals(CONNECTED) && cmdInputStream == null)
-        {
-            return UNCONNECTED;
-        }
-        else{
-            return connectionState;
-        }
-
+        return connectionState;
     }
 
     @Override
@@ -134,38 +96,79 @@ public abstract class ServerConnectionSSHImpl implements ServerConnection, SSHSe
         if (withGUI) {
             cmd = modifyCmdForDisplay(cmd);
         }
-        if (connectionState.equals(CONNECTED) && cmdOutputStream != null) {
-            try {
-                cmdOutputStream.write(cmd);
-                cmdOutputStream.newLine();
-                cmdOutputStream.flush();
-            } catch (IOException e) {
-                Log.e(TAG, "error writing to output stream", e);
-            }
+        if (connectionState.equals(CONNECTED)) {
+            enqueueCommand(new QueuedCommand(cmd));
         } else {
             Log.w(TAG, "Could not send Command due to missing connection.");
         }
     }
+
     public void sendShellCommand(String cmd, boolean withGUI) {
-        if (withGUI)
-        {
-            cmd = modifyCmdForDisplay(cmd);
+        sendShellCommand(cmd, withGUI, false);
+    }
+
+    /**
+     * Queues a relative mouse move. Consecutive moves are merged into one pending command,
+     * so a fast drag cannot build up a backlog that delays the drag release.
+     */
+    protected void enqueueMouseMove(double dx, double dy) {
+        if (!connectionState.equals(CONNECTED)) {
+            Log.w(TAG, "Could not send mouse move due to missing connection.");
+            return;
         }
-        if (connectionState.equals(CONNECTED) && cmdOutputStream != null)
-        {
-            try {
-                cmdOutputStream.write(cmd);
-                cmdOutputStream.newLine();
-                cmdOutputStream.flush();
-            } catch (IOException e) {
-                Log.e(TAG,"error writing to output stream",e);
+        synchronized (commandQueueLock) {
+            QueuedCommand last = commandQueue.peekLast();
+            if (last != null && last.mouseMove) {
+                last.dx += dx;
+                last.dy += dy;
+            } else {
+                commandQueue.addLast(new QueuedCommand(dx, dy));
             }
-        }
-        else
-        {
-            Log.w(TAG,"Could not send Command due to missing connection.");
+            commandQueueLock.notifyAll();
         }
     }
+
+    private void enqueueCommand(QueuedCommand command) {
+        synchronized (commandQueueLock) {
+            commandQueue.addLast(command);
+            commandQueueLock.notifyAll();
+        }
+    }
+
+    /**
+     * Sends a command ahead of pending mouse movement. Used for drag release, so the
+     * remote button is never held down while a queue of stale moves drains.
+     */
+    protected void sendUrgentShellCommand(ServerCommand command) {
+        String text = command.getCommand();
+        if (command.getWithGui()) {
+            text = modifyCmdForDisplay(text);
+        }
+        if (!connectionState.equals(CONNECTED)) {
+            Log.w(TAG, "Could not send urgent Command due to missing connection.");
+            return;
+        }
+        synchronized (commandQueueLock) {
+            // Pending moves are no longer relevant once the drag is over.
+            commandQueue.removeIf(queued -> queued.mouseMove);
+            commandQueue.addFirst(new QueuedCommand(text));
+            commandQueueLock.notifyAll();
+        }
+    }
+
+    private String formatQueuedCommand(QueuedCommand queued) {
+        if (!queued.mouseMove) {
+            return queued.command;
+        }
+        ServerCommand command = createMouseMoveCommand(queued.dx, queued.dy);
+        String text = command.getCommand();
+        return command.getWithGui() ? modifyCmdForDisplay(text) : text;
+    }
+
+    /**
+     * Builds the backend-specific relative mouse-move command.
+     */
+    protected abstract ServerCommand createMouseMoveCommand(double dx, double dy);
 
     private String modifyCmdForDisplay(String cmd) {
         if (!cmd.startsWith("DISPLAY="))
@@ -188,50 +191,68 @@ public abstract class ServerConnectionSSHImpl implements ServerConnection, SSHSe
     }
 
 
+    private static class QueuedCommand {
+        private final boolean mouseMove;
+        private final String command;
+        private double dx;
+        private double dy;
+
+        private QueuedCommand(String command) {
+            this.mouseMove = false;
+            this.command = command;
+        }
+
+        private QueuedCommand(double dx, double dy) {
+            this.mouseMove = true;
+            this.command = null;
+            this.dx = dx;
+            this.dy = dy;
+        }
+    }
+
     private class ConnectionThread extends Thread
     {
-        private Session session = null;
-        private Channel channel= null;
-        private BufferedWriter sshWriter = null;
-        private BufferedReader inputReader;
-        private PipedOutputStream sshCmdStream;
-        public ConnectionThread(Session session, Channel channel, InputStream inputStream, PipedOutputStream sshCmdStream)
+        private final Session session;
+        private final Channel channel;
+        private BufferedWriter sshWriter;
+
+        public ConnectionThread(Session session, Channel channel)
         {
             super();
 
             this.session = session;
             this.channel = channel;
-            this.inputReader = new BufferedReader(new InputStreamReader(inputStream));
-            this.sshCmdStream = sshCmdStream;
         }
 
         @Override
         public void run() {
-            String receivedCmd = null;
             try {
-                while ((receivedCmd = inputReader.readLine()) != null)
-                {
-                    Log.d(TAG,"read: "+receivedCmd);
-                    boolean status = sendShellCommand(receivedCmd);
-                    if (!status) {
-                        disconnect();
-                        connectionState = UNCONNECTED;
-                        return;
+                while (!Thread.currentThread().isInterrupted()) {
+                    QueuedCommand queued;
+                    synchronized (commandQueueLock) {
+                        while (commandQueue.isEmpty()
+                                && !Thread.currentThread().isInterrupted()) {
+                            commandQueueLock.wait();
+                        }
+                        if (Thread.currentThread().isInterrupted()) {
+                            break;
+                        }
+                        queued = commandQueue.removeFirst();
                     }
-                    if ( Thread.currentThread().isInterrupted() )
-                    {
-                        Log.d(TAG,"connection Thread is interrupted!");
+
+                    String cmd = formatQueuedCommand(queued);
+                    Log.d(TAG, "sending: " + cmd);
+                    if (!sendShellCommand(cmd)) {
                         disconnect();
                         connectionState = UNCONNECTED;
                         return;
                     }
                 }
-                Log.d(TAG,"end of thread!");
-                connectionState = UNCONNECTED;
-            }
-            catch (IOException e)
-            {
-                Log.e(TAG, "io error", e);
+                Log.d(TAG, "connection thread stopped");
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } catch (RuntimeException e) {
+                Log.e(TAG, "connection thread error", e);
                 disconnect();
                 connectionState = UNCONNECTED;
             }
@@ -246,33 +267,24 @@ public abstract class ServerConnectionSSHImpl implements ServerConnection, SSHSe
          * @return true if send was successful
          */
         public boolean sendShellCommand(String cmd) {
-            if (sshCmdStream != null && reconnectAndCheckConnection())
+            if (channel != null && reconnectAndCheckConnection())
             {
                 try {
-                    cmd += "\r\n";
-                    sshCmdStream.write(cmd.getBytes());
-                    sshCmdStream.flush();
+                    if (sshWriter == null) {
+                        sshWriter = new BufferedWriter(new OutputStreamWriter(channel.getOutputStream()));
+                    }
+                    sshWriter.write(cmd);
+                    sshWriter.newLine();
+                    sshWriter.flush();
                     return true;
 
                 } catch (IOException e) {
                     Log.e(TAG,"error sending cmd" + cmd, e);
+                    sshWriter = null;
                     return false;
                 }
             }
             return false;
-        }
-
-        private BufferedWriter getWritter() {
-            if (sshWriter == null)
-            {
-                try {
-                    sshWriter = new BufferedWriter(new OutputStreamWriter(channel.getOutputStream()));
-                }
-                catch (IOException e) {
-                    Log.e(TAG, "error getting output stream for ssh", e);
-                }
-            }
-            return sshWriter;
         }
 
         private boolean reconnectAndCheckConnection() {

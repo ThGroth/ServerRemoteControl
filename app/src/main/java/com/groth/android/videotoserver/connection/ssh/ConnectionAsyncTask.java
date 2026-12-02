@@ -12,10 +12,7 @@ import com.jcraft.jsch.JSch;
 import com.jcraft.jsch.JSchException;
 import com.jcraft.jsch.Session;
 
-import java.io.IOException;
 import java.io.OutputStream;
-import java.io.PipedInputStream;
-import java.io.PipedOutputStream;
 
 public class ConnectionAsyncTask extends AsyncTask<Void , Void , Boolean> {
 
@@ -38,7 +35,6 @@ public class ConnectionAsyncTask extends AsyncTask<Void , Void , Boolean> {
     private String errorMsg = "";
     private final ServerConnectionSSHImpl callingConnectionImpl;
 
-    private PipedOutputStream cmdStream;
     private final ConnectionCallbacks connectionCallbackManager;
     private final Context context;
     private final ConnectionConfig connectionConfig;
@@ -82,7 +78,7 @@ public class ConnectionAsyncTask extends AsyncTask<Void , Void , Boolean> {
         if (Boolean.TRUE.equals(result))
         {
             // register the channel and the session and start the worker thread.
-            callingConnectionImpl.startConnectionThread(sshSession,channel,cmdStream);
+            callingConnectionImpl.startConnectionThread(sshSession, channel);
             callingConnectionImpl.setIsConnected(ServerConnectionSSHImpl.ConnectionState.CONNECTED);
             String text = context.getResources().getString(R.string.status_connected);
             connectionCallbackManager.setupStatusPanel(ConnectionState.Connected,
@@ -151,17 +147,6 @@ public class ConnectionAsyncTask extends AsyncTask<Void , Void , Boolean> {
             sshSession.connect();
 
             channel = sshSession.openChannel("shell");
-            PipedInputStream in = new PipedInputStream(ServerConnectionSSHImpl.COMMAND_PIPE_SIZE);
-            try {
-                cmdStream = new PipedOutputStream(in);
-            } catch (IOException e)
-            {
-                Log.e(TAG,"Error init comand stream",e);
-                errorMsg = e.getLocalizedMessage();
-                disconnectQuietly();
-                return Boolean.FALSE;
-            }
-            channel.setInputStream(in);
             // Drain stdout/stderr so the remote window cannot fill and block the shell.
             channel.setOutputStream(DISCARD_OUTPUT);
             channel.setExtOutputStream(DISCARD_OUTPUT);

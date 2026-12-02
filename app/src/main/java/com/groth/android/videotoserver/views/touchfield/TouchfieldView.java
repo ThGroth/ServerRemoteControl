@@ -164,8 +164,11 @@ public class TouchfieldView extends View implements ServiceConnection
 
         boolean isDrag = TouchType.DRAG.equals(touchState.getTouchType());
         if (isDrag) {
-            debugText = "End of drag.";
-            handleMouseClick(MouseClicks.DRAG_CLICK_RELEASE);
+            if (handleMouseClick(MouseClicks.DRAG_CLICK_RELEASE)) {
+                debugText = "End of drag.";
+            } else {
+                debugText = "Drag release not sent: no server connection.";
+            }
         } else if (canceled) {
             debugText = "Touch canceled.";
         } else if (touchState.computeIsSimpleClick()) {
