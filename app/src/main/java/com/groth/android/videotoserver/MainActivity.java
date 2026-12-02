@@ -31,6 +31,7 @@ import com.groth.android.videotoserver.connection.ssh.ConnectionCallbacks;
 import com.groth.android.videotoserver.settings.MainSettingsActivity;
 import com.groth.android.videotoserver.settings.ServerConfigPreferenceManager;
 import com.groth.android.videotoserver.views.touchfield.MouseButtonHandler;
+import com.groth.android.videotoserver.views.touchfield.TouchfieldView;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -188,6 +189,10 @@ public class MainActivity extends AppCompatActivity implements ServiceConnection
         }
         connectionHandler =
                 ((ConnectionHandler.ConnectionHandlerBinder) iBinder).getService();
+        TouchfieldView touchfield = findViewById(R.id.touchfield);
+        if (touchfield != null) {
+            touchfield.setServerConnectionService(connectionHandler);
+        }
         setupStatusPanel(ConnectionState.ReadyToConnect,getString(R.string.readyToConnect));
     }
 

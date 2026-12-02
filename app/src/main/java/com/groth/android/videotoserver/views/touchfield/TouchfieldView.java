@@ -12,12 +12,17 @@ import android.os.IBinder;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 
 import com.groth.android.videotoserver.connection.ConnectionHandler;
 import com.groth.android.videotoserver.connection.MouseClicks;
 
 public class TouchfieldView extends View implements ServiceConnection
 {
+    // Tap tolerance for touch screens: at least twice the platform touch slop and never
+    // below 24dp. Finger jitter on lift-off is usually larger than the standard touch slop.
+    private static final float MIN_TAP_TOLERANCE_DP = 24f;
+
     private final Paint backgroundPaint;
 
     private final TouchState touchState;
@@ -33,7 +38,10 @@ public class TouchfieldView extends View implements ServiceConnection
     public TouchfieldView(Context c, AttributeSet attrs) {
         super(c);
 
-        touchState = new TouchState();
+        int touchSlop = ViewConfiguration.get(c).getScaledTouchSlop();
+        float density = c.getResources().getDisplayMetrics().density;
+        int tapTolerance = Math.max(touchSlop * 2, Math.round(MIN_TAP_TOLERANCE_DP * density));
+        touchState = new TouchState(tapTolerance);
         backgroundPaint = new Paint();
         backgroundPaint.setColor(Color.DKGRAY);
         backgroundPaint.setShadowLayer(10,5,5,Color.BLACK);
@@ -61,7 +69,8 @@ public class TouchfieldView extends View implements ServiceConnection
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        touchState.setCurrentFingerPosition(new TouchPoint(event.getX(), event.getY()));
+        touchState.setCurrentFingerPosition(
+                new TouchPoint(event.getX(), event.getY(), event.getEventTime()));
         switch (event.getPointerCount()) {
             case 1:
                 return handleSingleFingerTouchEvent(event);
@@ -77,57 +86,66 @@ public class TouchfieldView extends View implements ServiceConnection
     public boolean handleSingleFingerTouchEvent(MotionEvent event) {
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
+                // Always start a fresh gesture; an unfinished previous gesture must not
+                // leave the state in DRAG/MOVE.
+                touchState.touch_up();
                 touchState.touch_start();
                 lastMovePosition = copyOf(touchState.getCurrentFingerPosition());
+                debugText = "Touch down.";
                 invalidate();
                 break;
             case MotionEvent.ACTION_MOVE:
                 // In case this is not already a registered dragging check weather this is a real
                 // movement or start of dragging.
-                if ( !TouchType.DRAG.equals(touchState.getTouchType() ) )
-                {
+                if (!TouchType.DRAG.equals(touchState.getTouchType())) {
                     if (touchState.computeIsDragStart()) {
                         handleMouseClick(MouseClicks.DRAG_CLICK_HOLD);
                         touchState.setTouchType(TouchType.DRAG);
-
-                    } else {
+                    } else if (!touchState.isWithinTolerance()) {
+                        // Only leave tap mode once the finger really moved. Smaller
+                        // movements are finger jitter and must not move the remote pointer.
                         touchState.setTouchType(TouchType.MOVE);
                     }
                 }
 
                 TouchPoint currentPosition = touchState.getCurrentFingerPosition();
-                TouchPoint moveDelta = lastMovePosition == null
-                        ? currentPosition.getVectorFrom(touchState.getStartFingerPosition())
-                        : currentPosition.getVectorFrom(lastMovePosition);
+                if (TouchType.MOVE.equals(touchState.getTouchType())
+                        || TouchType.DRAG.equals(touchState.getTouchType())) {
+                    TouchPoint moveDelta = lastMovePosition == null
+                            ? currentPosition.getVectorFrom(touchState.getStartFingerPosition())
+                            : currentPosition.getVectorFrom(lastMovePosition);
 
-                String mode = TouchType.DRAG.equals(touchState.getTouchType()) ? "in drag mode to " : "";
-                debugText = "Move "
-                        + mode
-                        + moveDelta +
-                        " startpoint: "+touchState.getStartFingerPosition();
-                handleMouseMove(moveDelta);
-                lastMovePosition = copyOf(currentPosition);
+                    String mode = TouchType.DRAG.equals(touchState.getTouchType()) ? "in drag mode to " : "";
+                    debugText = "Move "
+                            + mode
+                            + moveDelta +
+                            " startpoint: " + touchState.getStartFingerPosition();
+                    handleMouseMove(moveDelta);
+                    lastMovePosition = copyOf(currentPosition);
+                } else {
+                    debugText = "Tap jitter " + touchState.getMoveVector();
+                }
                 invalidate();
                 break;
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
                 // TODO Check if multitouch is needed here too
-                if (TouchType.DRAG.equals(touchState.getTouchType()) )
-                {
+                boolean isDrag = TouchType.DRAG.equals(touchState.getTouchType());
+                if (isDrag) {
                     debugText = "End of drag.";
                     handleMouseClick(MouseClicks.DRAG_CLICK_RELEASE);
-                }
-                if (TouchType.DRAG.equals(touchState.getTouchType())
-                        || event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
-                    lastMovePosition = null;
-                    touchState.touch_up();
-                    invalidate();
-                    break;
-                }
-                if (touchState.computeIsSimpleClick() )
-                {
-                    debugText = "Simple Click.";
-                    handleMouseClick(MouseClicks.LEFT_CLICK);
+                } else if (event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+                    debugText = "Touch canceled.";
+                } else if (touchState.computeIsSimpleClick()) {
+                    if (handleMouseClick(MouseClicks.LEFT_CLICK)) {
+                        debugText = "Simple Click.";
+                        // Keep the view accessible/consistent with a normal Android click.
+                        performClick();
+                    } else {
+                        debugText = "Click not sent: no server connection.";
+                    }
+                } else {
+                    debugText = "Move gesture ended.";
                 }
                 // normal movement already done.
                 // reset the touch state
@@ -263,11 +281,13 @@ public class TouchfieldView extends View implements ServiceConnection
     }
 
 
-    private void handleMouseClick(MouseClicks type) {
+    private boolean handleMouseClick(MouseClicks type) {
         if (validateServerConnection() )
         {
             serverConnectionService.getConnection().mouseClick(type);
+            return true;
         }
+        return false;
     }
 
     private boolean validateServerConnection()
@@ -290,6 +310,17 @@ public class TouchfieldView extends View implements ServiceConnection
         }
         serverConnectionService = null;
         super.onDetachedFromWindow();
+    }
+
+    /**
+     * Lets the hosting activity hand in the already bound service instance. This keeps the
+     * touch field on exactly the same {@link ConnectionHandler} as the command/mouse buttons,
+     * even if the view's own service binding is not ready yet.
+     */
+    public void setServerConnectionService(ConnectionHandler serverConnectionService) {
+        if (serverConnectionService != null) {
+            this.serverConnectionService = serverConnectionService;
+        }
     }
 
     private void connectService()

@@ -86,11 +86,84 @@ public class SSHServerCommandsTest {
     }
 
     @Test
-    public void waylandSendText_buildsYdotoolTypeCommand() {
+    public void waylandSendText_mapsSafeTextDirectlyForYdotool() {
         SSHServerYdoToolCommands commands = new SSHServerYdoToolCommands() {
         };
 
-        assertCommand("sudo ydotool type 'hello world'", true, commands.SEND_TEXT("hello world"));
+        assertCommand("sudo ydotool type 'hello world'", false,
+                commands.SEND_TEXT("hello world"));
+    }
+
+    @Test
+    public void waylandSendText_mapsGermanLayoutForYdotool() {
+        SSHServerYdoToolCommands commands = new SSHServerYdoToolCommands() {
+        };
+
+        assertCommand("sudo ydotool type 'yyy'", false, commands.SEND_TEXT("zzz"));
+    }
+
+    @Test
+    public void waylandSendText_mapsEmbeddedSingleQuotes() {
+        SSHServerYdoToolCommands commands = new SSHServerYdoToolCommands() {
+        };
+
+        assertCommand("sudo ydotool type 'it|s'", false, commands.SEND_TEXT("it's"));
+    }
+
+    @Test
+    public void waylandSendText_typesAtWithAltGrQ() {
+        SSHServerYdoToolCommands commands = new SSHServerYdoToolCommands() {
+        };
+
+        assertCommand(
+                "sudo ydotool type 'test';"
+                        + " sudo ydotool key 100:1 16:1 16:0 100:0;"
+                        + " sudo ydotool type 'example.com'",
+                false,
+                commands.SEND_TEXT("test@example.com"));
+    }
+
+    @Test
+    public void waylandSendText_mapsGermanTextAroundAt() {
+        SSHServerYdoToolCommands commands = new SSHServerYdoToolCommands() {
+        };
+
+        assertCommand(
+                "sudo ydotool type 'y';"
+                        + " sudo ydotool key 100:1 16:1 16:0 100:0;"
+                        + " sudo ydotool type 'y'",
+                false,
+                commands.SEND_TEXT("z@z"));
+    }
+
+    @Test
+    public void waylandSendText_typesLeadingAtWithoutEmptyTypeCommand() {
+        SSHServerYdoToolCommands commands = new SSHServerYdoToolCommands() {
+        };
+
+        assertCommand(
+                "sudo ydotool key 100:1 16:1 16:0 100:0;"
+                        + " sudo ydotool type 'example.com'",
+                false,
+                commands.SEND_TEXT("@example.com"));
+    }
+
+    @Test
+    public void waylandSendText_usesWtypeForOtherAltGrCharacters() {
+        SSHServerYdoToolCommands commands = new SSHServerYdoToolCommands() {
+        };
+
+        assertCommand(
+                "text='test€example'; mapped='test€example';"
+                        + " XDG_RUNTIME_DIR=\"${XDG_RUNTIME_DIR:-/run/user/$(id -u)}\";"
+                        + " if [ -z \"$WAYLAND_DISPLAY\" ]; then"
+                        + " for socket in \"$XDG_RUNTIME_DIR\"/wayland-*; do"
+                        + " [ -S \"$socket\" ] && WAYLAND_DISPLAY=${socket##*/} && break; done;"
+                        + " fi; export XDG_RUNTIME_DIR WAYLAND_DISPLAY;"
+                        + " command -v wtype >/dev/null 2>&1"
+                        + " && wtype \"$text\" || sudo ydotool type \"$mapped\"",
+                false,
+                commands.SEND_TEXT("test€example"));
     }
 
     @Test

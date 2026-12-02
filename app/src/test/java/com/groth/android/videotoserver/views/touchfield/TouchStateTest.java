@@ -59,7 +59,24 @@ public class TouchStateTest {
         state.setCurrentFingerPosition(new TouchPoint(102f, 101f, START_TIME + 601L));
 
         assertTrue(state.computeIsDragStart());
-        assertFalse(state.computeIsSimpleClick());
+    }
+
+    @Test
+    public void longSmallMovement_isStillAClickOnRelease() {
+        startAt(100f, 100f);
+        state.setCurrentFingerPosition(new TouchPoint(102f, 101f, START_TIME + 601L));
+
+        assertTrue(state.computeIsSimpleClick());
+    }
+
+    @Test
+    public void longTapWithoutMovement_isAClick() {
+        startAt(100f, 100f);
+        state.setCurrentFingerPosition(new TouchPoint(100f, 100f, START_TIME + 2000L));
+
+        // computeIsDragStart() is only consulted while the finger is moving. Releasing
+        // without a drag still counts as a click.
+        assertTrue(state.computeIsSimpleClick());
     }
 
     @Test
@@ -81,11 +98,21 @@ public class TouchStateTest {
     }
 
     @Test
-    public void durationExactlyAtDragTime_isNotAClickOrDragStart() {
+    public void durationAtDragTime_isAClickButNotADragStart() {
         startAt(100f, 100f);
         state.setCurrentFingerPosition(new TouchPoint(100f, 100f, START_TIME + 500L));
 
-        assertFalse(state.computeIsSimpleClick());
+        assertTrue(state.computeIsSimpleClick());
+        assertFalse(state.computeIsDragStart());
+    }
+
+    @Test
+    public void customTolerance_isUsedForClickAndDragStart() {
+        state = new TouchState(25);
+        startAt(100f, 100f);
+        state.setCurrentFingerPosition(new TouchPoint(120f, 100f, START_TIME + 100L));
+
+        assertTrue(state.computeIsSimpleClick());
         assertFalse(state.computeIsDragStart());
     }
 

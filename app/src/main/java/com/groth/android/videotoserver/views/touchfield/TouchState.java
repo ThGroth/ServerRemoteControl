@@ -5,12 +5,20 @@ public class TouchState {
     private TouchPoint currentFingerPosition;
     private TouchPoint startFingerPosition;
 
-    // number of pixels that you may move without stopping drag time
-    private static final double DRAG_TOLERANCE = 10;
+    // Default number of pixels that you may move without leaving a click/hold gesture.
+    // The view passes in the platform touch slop, which is density dependent.
+    private static final double DEFAULT_TOLERANCE = 10;
     // milliseconds how long since when a click becomes a drag
     private static final long DRAG_TIME = 500;
 
+    private final double tolerance;
+
     public TouchState() {
+        this(DEFAULT_TOLERANCE);
+    }
+
+    public TouchState(double tolerance) {
+        this.tolerance = tolerance;
         startFingerPosition = new TouchPoint(0,0);
         currentFingerPosition = new TouchPoint(0,0);
         touchType = TouchType.NONE;
@@ -56,17 +64,25 @@ public class TouchState {
     //determine if this is a real movement or just startFingerPosition of dragging.
     public boolean computeIsDragStart()
     {
-        return currentFingerPosition.spaceDistanceTo(startFingerPosition) < DRAG_TOLERANCE
+        return currentFingerPosition.spaceDistanceTo(startFingerPosition) < tolerance
                 &&
                 currentFingerPosition.timeDistanceTo(startFingerPosition ) > DRAG_TIME ;
     }
 
-    //determine if time and movement too long for a simple click
+    /**
+     * True while the finger has not left the tap/click tolerance. Movement within this
+     * tolerance is treated as tap jitter and does not move the remote pointer.
+     */
+    public boolean isWithinTolerance() {
+        return currentFingerPosition.spaceDistanceTo(startFingerPosition) < tolerance;
+    }
+
+    // A release is a click as long as the finger did not leave the click tolerance.
+    // The duration must not matter here: a deliberate/slow tap is still a click.
+    // Drags are handled separately by computeIsDragStart() while the finger moves.
     public boolean computeIsSimpleClick()
     {
-        return currentFingerPosition.spaceDistanceTo(startFingerPosition) < DRAG_TOLERANCE
-                &&
-                currentFingerPosition.timeDistanceTo(startFingerPosition) < DRAG_TIME ;
+        return isWithinTolerance();
     }
 
     public TouchPoint getMoveVector() {
