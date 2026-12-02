@@ -59,6 +59,8 @@ public class SSHServerCommandsTest {
         assertCommand("xdotool click 1", true, SSHServerXorgCommands.MOUSE_CLICK_LEFT);
         assertCommand("xdotool click 3", true, SSHServerXorgCommands.MOUSE_CLICK_RIGHT);
         assertCommand("xdotool click 2", true, SSHServerXorgCommands.MOUSE_CLICK_MIDDLE);
+        assertCommand("xdotool mousedown 1", true, SSHServerXorgCommands.MOUSE_LEFT_DOWN);
+        assertCommand("xdotool mouseup 1", true, SSHServerXorgCommands.MOUSE_LEFT_UP);
     }
 
     @Test
@@ -74,6 +76,8 @@ public class SSHServerCommandsTest {
         assertCommand("sudo ydotool click 0xC0", true, SSHServerYdoToolCommands.MOUSE_CLICK_LEFT);
         assertCommand("sudo ydotool click 0xC1", true, SSHServerYdoToolCommands.MOUSE_CLICK_RIGHT);
         assertCommand("sudo ydotool click 0xC2", true, SSHServerYdoToolCommands.MOUSE_CLICK_MIDDLE);
+        assertCommand("sudo ydotool click 0x40", true, SSHServerYdoToolCommands.MOUSE_LEFT_DOWN);
+        assertCommand("sudo ydotool click 0x80", true, SSHServerYdoToolCommands.MOUSE_LEFT_UP);
     }
 
     @Test

@@ -35,6 +35,10 @@ public class ServerConnectionSSHWaylandImpl extends ServerConnectionSSHImpl impl
             sendShellCommand(MOUSE_CLICK_RIGHT);
         } else if (button.equals(MouseClicks.MIDDLE_CLICK)) {
             sendShellCommand(MOUSE_CLICK_MIDDLE);
+        } else if (button.equals(MouseClicks.DRAG_CLICK_HOLD)) {
+            sendShellCommand(MOUSE_LEFT_DOWN);
+        } else if (button.equals(MouseClicks.DRAG_CLICK_RELEASE)) {
+            sendShellCommand(MOUSE_LEFT_UP);
         } else {
             sendShellCommand(MOUSE_CLICK_LEFT);
         }

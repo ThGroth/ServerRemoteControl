@@ -11,6 +11,9 @@ public interface SSHServerYdoToolCommands {
     ServerCommand MOUSE_CLICK_LEFT = new ServerCommand("sudo ydotool click 0xC0", true);
     ServerCommand MOUSE_CLICK_RIGHT = new ServerCommand("sudo ydotool click 0xC1", true);
     ServerCommand MOUSE_CLICK_MIDDLE = new ServerCommand("sudo ydotool click 0xC2", true);
+    // ydotool click bit masks: 0x40 = button down, 0x80 = button up, 0x00 = left button.
+    ServerCommand MOUSE_LEFT_DOWN = new ServerCommand("sudo ydotool click 0x40", true);
+    ServerCommand MOUSE_LEFT_UP = new ServerCommand("sudo ydotool click 0x80", true);
 
     default ServerCommand MOUSE_MOVE_RELATIVE(double dx, double dy) {
         return new ServerCommand("sudo ydotool mousemove -x %f -y %f", true, dx, dy);
